@@ -15,9 +15,7 @@ const { folder } = require('../lib/resources/other')
 const perform = async (z, bundle) => {
   const input = bundle.inputData || {}
   const name = text(input.name)
-  const parent = isRoot(input.parent_folder_id)
-    ? undefined
-    : text(input.parent_folder_id)
+  const parent = isRoot(input.parent_folder_id) ? undefined : text(input.parent_folder_id)
   // The API lists every folder at any depth without a parent, so the top
   // level is picked out here.
   const rootOnly = !parent
@@ -35,7 +33,7 @@ const perform = async (z, bundle) => {
     const { items, nextCursor } = await listPage(
       z,
       apiPath('folders'),
-      compact({ parent_folder_id: parent, limit: PAGE_SIZE, cursor })
+      compact({ parent_folder_id: parent, limit: PAGE_SIZE, cursor }),
     )
     seen += items.length
     matches.push(...items.filter(keep))
@@ -49,8 +47,7 @@ module.exports = {
   noun: 'Folder',
   display: {
     label: 'List Folders',
-    description:
-      'Lists the folders in a folder or at the top level, or finds a folder by name.',
+    description: 'Lists the folders in a folder or at the top level, or finds a folder by name.',
   },
   operation: {
     inputFields: [
@@ -59,13 +56,11 @@ module.exports = {
         label: 'Name',
         type: 'string',
         required: false,
-        helpText:
-          'Only folders with this name (ignoring case). Leave blank to list them.',
+        helpText: 'Only folders with this name (ignoring case). Leave blank to list them.',
       },
       folderInput({
         label: 'Parent Folder',
-        helpText:
-          'Only folders in this folder. Leave blank (or enter `root`) for the top level.',
+        helpText: 'Only folders in this folder. Leave blank (or enter `root`) for the top level.',
       }),
     ],
     perform,

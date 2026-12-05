@@ -42,9 +42,7 @@ describe('generate_pdf', () => {
       inputData: { template_id: 'tpl_1', version: '1.2.0' },
     })
     expect(scope.isDone()).toBe(true)
-    expect(fields).toEqual([
-      { key: 'data__name', label: 'Name', type: 'string', required: true },
-    ])
+    expect(fields).toEqual([{ key: 'data__name', label: 'Name', type: 'string', required: true }])
   })
 
   it('creates the submission on the sync host with wait=false and version in the query, then waits for it', async () => {
@@ -112,8 +110,7 @@ describe('generate_pdf', () => {
       authData,
       inputData: {
         template_id: 'tpl_1',
-        json_data:
-          '{"name": "From JSON", "address": {"city": "Auckland"}, "age": 42}',
+        json_data: '{"name": "From JSON", "address": {"city": "Auckland"}, "age": 42}',
         data__name: 'Jane',
         data__age: '',
       },
@@ -128,28 +125,21 @@ describe('generate_pdf', () => {
   it.each([
     ['{"name": ', /^Data \(JSON\) must be valid JSON: /],
     ['["a"]', /^Data \(JSON\) must be a JSON object/],
-  ])(
-    'rejects Data (JSON) %p before sending anything',
-    async (json, message) => {
-      const error = await errorFrom(
-        appTester(op.perform, {
-          authData,
-          inputData: { template_id: 'tpl_1', json_data: json },
-        })
-      )
-      expect(error.message).toMatch(message)
-    }
-  )
+  ])('rejects Data (JSON) %p before sending anything', async (json, message) => {
+    const error = await errorFrom(
+      appTester(op.perform, {
+        authData,
+        inputData: { template_id: 'tpl_1', json_data: json },
+      }),
+    )
+    expect(error.message).toMatch(message)
+  })
 
   it('has a Data (JSON) input, and no template fields for a template mapped from an earlier step', async () => {
-    ;['generate_pdf', 'check_data', 'create_signature_request'].forEach(
-      (key) => {
-        const input = App.creates[key].operation.inputFields.find(
-          (f) => f.key === 'json_data'
-        )
-        expect([key, input && input.type]).toEqual([key, 'code'])
-      }
-    )
+    ;['generate_pdf', 'check_data', 'create_signature_request'].forEach((key) => {
+      const input = App.creates[key].operation.inputFields.find((f) => f.key === 'json_data')
+      expect([key, input && input.type]).toEqual([key, 'code'])
+    })
     // No request is mocked: one would fail with a network error.
     const fields = await appTester(dynamicFields, {
       authData,
@@ -186,61 +176,47 @@ describe('generate_pdf', () => {
     expect(result).toEqual(pending)
   })
 
-  it.each([
-    'error',
-    'syntax_error',
-    'image_download_failed',
-    'image_processing_failed',
-  ])(
+  it.each(['error', 'syntax_error', 'image_download_failed', 'image_processing_failed'])(
     'fails for a submission whose state is %s, naming its error and ID',
     async (state) => {
-      nock(SYNC)
-        .post('/api/v2/templates/tpl_1/submissions')
-        .query(true)
-        .reply(201, {
-          id: 'sub_1',
-          state,
-          error_message: 'Could not download the image',
-        })
+      nock(SYNC).post('/api/v2/templates/tpl_1/submissions').query(true).reply(201, {
+        id: 'sub_1',
+        state,
+        error_message: 'Could not download the image',
+      })
       const error = await errorFrom(
-        appTester(op.perform, { authData, inputData: { template_id: 'tpl_1' } })
+        appTester(op.perform, { authData, inputData: { template_id: 'tpl_1' } }),
       )
       expect(error.message).toBe(
-        `The PDF couldn't be generated (state: ${state}): Could not download the image\nSubmission: sub_1`
+        `The PDF couldn't be generated (state: ${state}): Could not download the image\nSubmission: sub_1`,
       )
-    }
+    },
   )
 
   it('fails when the polled submission ends in a failure state', async () => {
     fakeClock()
-    nock(SYNC)
-      .post('/api/v2/templates/tpl_1/submissions')
-      .query(true)
-      .reply(201, pending)
+    nock(SYNC).post('/api/v2/templates/tpl_1/submissions').query(true).reply(201, pending)
     nock(API)
       .get('/api/v2/submissions/sub_1')
       .reply(200, { id: 'sub_1', state: 'error', error_message: 'Boom' })
     const error = await errorFrom(
-      appTester(op.perform, { authData, inputData: { template_id: 'tpl_1' } })
+      appTester(op.perform, { authData, inputData: { template_id: 'tpl_1' } }),
     )
     expect(error.message).toBe(
-      "The PDF couldn't be generated (state: error): Boom\nSubmission: sub_1"
+      "The PDF couldn't be generated (state: error): Boom\nSubmission: sub_1",
     )
   })
 
   it("stops waiting within Zapier's time limit and says how to get the PDF later", async () => {
     const clock = fakeClock()
-    nock(SYNC)
-      .post('/api/v2/templates/tpl_1/submissions')
-      .query(true)
-      .reply(201, pending)
+    nock(SYNC).post('/api/v2/templates/tpl_1/submissions').query(true).reply(201, pending)
     nock(API).get('/api/v2/submissions/sub_1').times(20).reply(200, pending)
 
     const error = await errorFrom(
-      appTester(op.perform, { authData, inputData: { template_id: 'tpl_1' } })
+      appTester(op.perform, { authData, inputData: { template_id: 'tpl_1' } }),
     )
     expect(error.message).toBe(
-      "The PDF wasn't ready in time. Get it later with Get Submission (sub_1), or use the submission.processed trigger."
+      "The PDF wasn't ready in time. Get it later with Get Submission (sub_1), or use the submission.processed trigger.",
     )
     // Zapier stops an action after 30 seconds.
     expect(clock.now).toBeLessThanOrEqual(25000)
@@ -249,28 +225,17 @@ describe('generate_pdf', () => {
 
   it('waits between checks for 1, 2, 4, 8, 8 seconds, then checks once more at 25 seconds', async () => {
     const clock = fakeClock()
-    nock(SYNC)
-      .post('/api/v2/templates/tpl_1/submissions')
-      .query(true)
-      .reply(201, pending)
-    const polls = nock(API)
-      .get('/api/v2/submissions/sub_1')
-      .times(6)
-      .reply(200, pending)
+    nock(SYNC).post('/api/v2/templates/tpl_1/submissions').query(true).reply(201, pending)
+    const polls = nock(API).get('/api/v2/submissions/sub_1').times(6).reply(200, pending)
 
-    await errorFrom(
-      appTester(op.perform, { authData, inputData: { template_id: 'tpl_1' } })
-    )
+    await errorFrom(appTester(op.perform, { authData, inputData: { template_id: 'tpl_1' } }))
     expect(clock.sleeps).toEqual([1000, 2000, 4000, 8000, 8000, 2000])
     expect(polls.isDone()).toBe(true)
   })
 
   it('waits for Retry-After when a check is rate limited and there is time', async () => {
     const clock = fakeClock()
-    nock(SYNC)
-      .post('/api/v2/templates/tpl_1/submissions')
-      .query(true)
-      .reply(201, pending)
+    nock(SYNC).post('/api/v2/templates/tpl_1/submissions').query(true).reply(201, pending)
     nock(API)
       .get('/api/v2/submissions/sub_1')
       .reply(429, apiError('rate_limited', 'Too many requests'), {
@@ -289,40 +254,34 @@ describe('generate_pdf', () => {
 
   it('stops waiting (without creating it again) when a check is rate limited for longer than the time left', async () => {
     fakeClock()
-    nock(SYNC)
-      .post('/api/v2/templates/tpl_1/submissions')
-      .query(true)
-      .reply(201, pending)
+    nock(SYNC).post('/api/v2/templates/tpl_1/submissions').query(true).reply(201, pending)
     nock(API)
       .get('/api/v2/submissions/sub_1')
       .reply(429, apiError('rate_limited', 'Too many requests'), {
         'Retry-After': '30',
       })
     const error = await errorFrom(
-      appTester(op.perform, { authData, inputData: { template_id: 'tpl_1' } })
+      appTester(op.perform, { authData, inputData: { template_id: 'tpl_1' } }),
     )
     expect(error.message).toMatch(
-      /^The PDF wasn't ready in time\. Get it later with Get Submission \(sub_1\)/
+      /^The PDF wasn't ready in time\. Get it later with Get Submission \(sub_1\)/,
     )
     expect(error.message).toMatch(
-      /Checking it failed: DocSpring API error 429 rate_limited: Too many requests/
+      /Checking it failed: DocSpring API error 429 rate_limited: Too many requests/,
     )
   })
 
   it('stops waiting when a rate-limited check gives no Retry-After', async () => {
     fakeClock()
-    nock(SYNC)
-      .post('/api/v2/templates/tpl_1/submissions')
-      .query(true)
-      .reply(201, pending)
+    nock(SYNC).post('/api/v2/templates/tpl_1/submissions').query(true).reply(201, pending)
     nock(API)
       .get('/api/v2/submissions/sub_1')
       .reply(429, apiError('rate_limited', 'Too many requests'))
     const error = await errorFrom(
-      appTester(op.perform, { authData, inputData: { template_id: 'tpl_1' } })
+      appTester(op.perform, { authData, inputData: { template_id: 'tpl_1' } }),
     )
     expect(error.message).toMatch(
-      /^The PDF wasn't ready in time\. Get it later with Get Submission \(sub_1\)/
+      /^The PDF wasn't ready in time\. Get it later with Get Submission \(sub_1\)/,
     )
   })
 
@@ -348,17 +307,10 @@ describe('generate_pdf', () => {
     expect(result.files.png.state).toBe('processed')
   })
 
-  it("asks a Word template for its Word document and OpenDocument file, and lists them in the output", async () => {
+  it('asks a Word template for its Word document and OpenDocument file, and lists them in the output', async () => {
     for (const create of [App.creates.generate_pdf, App.creates.generate_pdf_batch]) {
-      const input = create.operation.inputFields.find(
-        (f) => f.key === 'output_formats'
-      )
-      expect(input.choices.map((c) => c.value)).toEqual([
-        'pdf',
-        'docx',
-        'odt',
-        'png',
-      ])
+      const input = create.operation.inputFields.find((f) => f.key === 'output_formats')
+      expect(input.choices.map((c) => c.value)).toEqual(['pdf', 'docx', 'odt', 'png'])
     }
     let body
     nock(SYNC)
@@ -404,18 +356,18 @@ describe('generate_pdf', () => {
               },
             ],
             submission_id: 'sub_bad',
-          }
-        )
+          },
+        ),
       )
     const error = await errorFrom(
-      appTester(op.perform, { authData, inputData: { template_id: 'tpl_1' } })
+      appTester(op.perform, { authData, inputData: { template_id: 'tpl_1' } }),
     )
     expect(error.message).toBe(
       [
         "DocSpring API error 422 invalid_data: The data doesn't match the template's fields: /data/last_name is required",
         'Submission: sub_bad',
         'Request ID: req_1234567890abcdef01',
-      ].join('\n')
+      ].join('\n'),
     )
   })
 
@@ -424,11 +376,9 @@ describe('generate_pdf', () => {
       appTester(op.perform, {
         authData,
         inputData: { template_id: 'tpl_1', expires_in: 'tomorrow' },
-      })
+      }),
     )
-    expect(error.message).toBe(
-      'Expires In must be a whole number, not "tomorrow".'
-    )
+    expect(error.message).toBe('Expires In must be a whole number, not "tomorrow".')
   })
 
   it('uses the EU sync host for the EU region', async () => {

@@ -189,20 +189,18 @@ const NOUNS = {
   folder: 'Folder',
 }
 
-module.exports = EVENTS.map(
-  ([eventType, label, description, inputFields, performList]) => {
-    const resourceType = eventType.split('.')[0]
-    return makeHookTrigger({
-      key: eventType.replace('.', '_'),
-      noun: NOUNS[resourceType],
-      label,
-      description,
-      eventType,
-      resourceType,
-      inputFields,
-      performList: performList(eventType),
-    })
-  }
-)
+module.exports = EVENTS.map(([eventType, label, description, inputFields, performList]) => {
+  const resourceType = eventType.split('.')[0]
+  return makeHookTrigger({
+    key: eventType.replace('.', '_'),
+    noun: NOUNS[resourceType],
+    label,
+    description,
+    eventType,
+    resourceType,
+    inputFields,
+    performList: performList(eventType),
+  })
+})
 
 module.exports.EVENT_TYPES = EVENTS.map(([eventType]) => eventType)

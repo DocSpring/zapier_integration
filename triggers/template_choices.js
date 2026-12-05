@@ -8,8 +8,7 @@ const { pagedDropdown } = require('../lib/dropdowns')
 // folder so two templates with the same name can be told apart.
 const toChoice = (template) => {
   const name = template.name || template.id
-  const label =
-    template.path && template.path !== '/' ? `${name} (${template.path})` : name
+  const label = template.path && template.path !== '/' ? `${name} (${template.path})` : name
   return { id: template.id, label, name: template.name, path: template.path }
 }
 

@@ -90,7 +90,7 @@ describe('combine_pdfs', () => {
       appTester(op.perform, {
         authData,
         inputData: { source_pdfs: [{ type: 'url' }] },
-      })
+      }),
     )
     expect(error.message).toBe('Source PDF 1 needs a URL.')
   })
@@ -104,10 +104,10 @@ describe('combine_pdfs', () => {
       appTester(op.perform, {
         authData,
         inputData: { source_pdfs: [{ id: 'sub_1' }] },
-      })
+      }),
     )
     expect(error.message).toBe(
-      "The PDFs couldn't be combined (state: error): Bad PDF\nCombined PDF: com_1"
+      "The PDFs couldn't be combined (state: error): Bad PDF\nCombined PDF: com_1",
     )
   })
 })
@@ -125,14 +125,12 @@ describe('generate_pdf_batch', () => {
       })
       .query({ wait: 'false' })
       .reply(201, { id: 'sbb_1', state: 'pending', processed_at: null })
-    nock(API)
-      .get('/api/v2/submissions/batches/sbb_1')
-      .reply(200, {
-        id: 'sbb_1',
-        state: 'processed',
-        processed_at: '2026-10-27T09:00:05Z',
-        submissions: [],
-      })
+    nock(API).get('/api/v2/submissions/batches/sbb_1').reply(200, {
+      id: 'sbb_1',
+      state: 'processed',
+      processed_at: '2026-10-27T09:00:05Z',
+      submissions: [],
+    })
 
     const result = await appTester(op.perform, {
       authData,
@@ -177,9 +175,7 @@ describe('generate_pdf_batch', () => {
         state: 'processed',
         processed_at: '2026-10-27T09:00:05Z',
       })
-    const submissions = [
-      { template_id: 'tpl_2', data: { a: 1 }, expires_in: 60 },
-    ]
+    const submissions = [{ template_id: 'tpl_2', data: { a: 1 }, expires_in: 60 }]
     await appTester(op.perform, {
       authData,
       inputData: { submissions_json: JSON.stringify(submissions) },
@@ -216,14 +212,14 @@ describe('generate_pdf_batch', () => {
       appTester(op.perform, {
         authData,
         inputData: { template_id: 'tpl_1', submissions_json: '[{"data": {}}]' },
-      })
+      }),
     )
     expect(error.message).toBe(
       [
         "Some submissions in the batch couldn't be processed (state: error): 1 of 2 failed.",
         'sub_2: image_download_failed: No image at that URL',
         'Submission batch: sbb_1',
-      ].join('\n')
+      ].join('\n'),
     )
   })
 
@@ -244,7 +240,7 @@ describe('generate_pdf_batch', () => {
               submission_id: 'sub_b',
             },
           ],
-        })
+        }),
       )
     const error = await errorFrom(
       appTester(op.perform, {
@@ -253,20 +249,20 @@ describe('generate_pdf_batch', () => {
           template_id: 'tpl_1',
           submissions_json: '[{"data": {}}, {"data": {}}]',
         },
-      })
+      }),
     )
     expect(error.message).toBe(
       [
         'DocSpring API error 422 invalid_data: Some submissions are invalid',
         '/submissions/1/data/last_name: is required (Submission: sub_b)',
         'Request ID: req_1234567890abcdef01',
-      ].join('\n')
+      ].join('\n'),
     )
   })
 
   it('needs at least one submission', async () => {
     const error = await errorFrom(
-      appTester(op.perform, { authData, inputData: { template_id: 'tpl_1' } })
+      appTester(op.perform, { authData, inputData: { template_id: 'tpl_1' } }),
     )
     expect(error.message).toBe('Add at least one submission to the batch.')
   })

@@ -2,14 +2,7 @@
 
 const crypto = require('crypto')
 const nock = require('nock')
-const {
-  App,
-  appTester,
-  authData,
-  API,
-  apiError,
-  errorFrom,
-} = require('../helpers')
+const { App, appTester, authData, API, apiError, errorFrom } = require('../helpers')
 const { EVENT_TYPES } = require('../../triggers/webhook_events')
 
 const trigger = (key) => App.triggers[key].operation
@@ -29,18 +22,15 @@ describe('webhook triggers', () => {
         url: 'https://hooks.zapier.com/abc',
       })
 
-    const subscribeData = await appTester(
-      trigger('signature_request_completed').performSubscribe,
-      {
-        authData,
-        targetUrl: 'https://hooks.zapier.com/abc',
-        inputData: {
-          mode: 'live',
-          template_ids: ['tpl_1', ''],
-          folder_ids: '',
-        },
-      }
-    )
+    const subscribeData = await appTester(trigger('signature_request_completed').performSubscribe, {
+      authData,
+      targetUrl: 'https://hooks.zapier.com/abc',
+      inputData: {
+        mode: 'live',
+        template_ids: ['tpl_1', ''],
+        folder_ids: '',
+      },
+    })
 
     expect(body).toEqual({
       url: 'https://hooks.zapier.com/abc',
@@ -77,14 +67,12 @@ describe('webhook triggers', () => {
   // Templates, but a subscription must never send one it can't take.
   it('says which events the Templates filter applies to', () => {
     const templates = trigger('submission_processed').inputFields.find(
-      (f) => f.key === 'template_ids'
+      (f) => f.key === 'template_ids',
     )
-    expect(templates.helpText).toMatch(
-      /submission, signature request and template events/
-    )
+    expect(templates.helpText).toMatch(/submission, signature request and template events/)
     EVENT_TYPES.forEach((eventType) => {
       const offered = trigger(eventType.replace('.', '_')).inputFields.some(
-        (f) => f.key === 'template_ids'
+        (f) => f.key === 'template_ids',
       )
       expect([eventType, offered]).toEqual([
         eventType,
@@ -99,18 +87,16 @@ describe('webhook triggers', () => {
         authData,
         targetUrl: 'https://hooks.zapier.com/x',
         inputData: { template_ids: ['tpl_1'] },
-      })
+      }),
     )
     expect(error.message).toBe(
       'Templates can only filter submission, signature request and template events, ' +
-        'not combined_pdf.processed. Remove the templates.'
+        'not combined_pdf.processed. Remove the templates.',
     )
   })
 
   it('unsubscribe deletes the webhook by ID', async () => {
-    const scope = nock(API)
-      .delete('/api/v2/webhooks/whk_1')
-      .reply(200, { id: 'whk_1' })
+    const scope = nock(API).delete('/api/v2/webhooks/whk_1').reply(200, { id: 'whk_1' })
     await appTester(trigger('submission_processed').performUnsubscribe, {
       authData,
       subscribeData: { id: 'whk_1' },
@@ -126,7 +112,7 @@ describe('webhook triggers', () => {
       appTester(trigger('submission_processed').performUnsubscribe, {
         authData,
         subscribeData: { id: 'whk_gone' },
-      })
+      }),
     ).resolves.toEqual({})
   })
 
@@ -138,11 +124,9 @@ describe('webhook triggers', () => {
       appTester(trigger('submission_processed').performUnsubscribe, {
         authData,
         subscribeData: { id: 'whk_1' },
-      })
+      }),
     )
-    expect(error.message).toMatch(
-      /^DocSpring API error 401 unauthorized: Invalid API token/
-    )
+    expect(error.message).toMatch(/^DocSpring API error 401 unauthorized: Invalid API token/)
   })
 
   it('perform outputs the version 4 event with the event ID as `id`, plus resource_type and resource_id', async () => {
@@ -160,9 +144,7 @@ describe('webhook triggers', () => {
       authData,
       cleanedRequest: delivery,
     })
-    expect(result).toEqual([
-      { ...delivery, resource_type: 'combined_pdf', resource_id: 'com_1' },
-    ])
+    expect(result).toEqual([{ ...delivery, resource_type: 'combined_pdf', resource_id: 'com_1' }])
   })
 
   it("performList shows recent submissions as events, with the trigger's filters", async () => {
@@ -184,13 +166,10 @@ describe('webhook triggers', () => {
         ],
         next_cursor: null,
       })
-    const result = await appTester(
-      trigger('submission_processed').performList,
-      {
-        authData,
-        inputData: { mode: 'test', template_ids: ['tpl_1'] },
-      }
-    )
+    const result = await appTester(trigger('submission_processed').performList, {
+      authData,
+      inputData: { mode: 'test', template_ids: ['tpl_1'] },
+    })
     expect(result).toEqual([
       {
         id: 'sample:submission.processed:sub_1',
@@ -236,7 +215,7 @@ describe('webhook triggers', () => {
         inputData: {},
       })
       expect(result).toEqual([trigger(key).sample])
-    }
+    },
   )
 
   it('every sample is shaped like a delivery for its own event', () => {
@@ -259,17 +238,10 @@ describe('webhook triggers', () => {
     const parsed = JSON.parse(RAW)
     const T = '1782532874'
     const sign = (body, secret = SECRET, t = T) =>
-      crypto
-        .createHmac('sha256', secret)
-        .update(`${t}.${body}`, 'utf8')
-        .digest('hex')
+      crypto.createHmac('sha256', secret).update(`${t}.${body}`, 'utf8').digest('hex')
     const perform = trigger('submission_processed').perform
     // Zapier's bundle.rawRequest renames headers: `Http-` + Camel-Case.
-    const deliver = (
-      headers,
-      content = RAW,
-      subscribeData = { id: 'whk_1', secret: SECRET }
-    ) =>
+    const deliver = (headers, content = RAW, subscribeData = { id: 'whk_1', secret: SECRET }) =>
       appTester(perform, {
         authData,
         subscribeData,
@@ -281,9 +253,7 @@ describe('webhook triggers', () => {
         },
         cleanedRequest: JSON.parse(content),
       })
-    const expected = [
-      { ...parsed, resource_type: 'submission', resource_id: 'sub_1' },
-    ]
+    const expected = [{ ...parsed, resource_type: 'submission', resource_id: 'sub_1' }]
 
     // A dropped delivery is logged with z.console (Zapier's monitoring logs).
     let log
@@ -307,18 +277,12 @@ describe('webhook triggers', () => {
     })
 
     it.each([
-      [
-        'a signature made with another secret',
-        () => `t=${T},v1=${sign(RAW, 'whsec_other')}`,
-      ],
+      ['a signature made with another secret', () => `t=${T},v1=${sign(RAW, 'whsec_other')}`],
       [
         'a signature over the re-serialised body',
         () => `t=${T},v1=${sign(JSON.stringify(parsed))}`,
       ],
-      [
-        'a signature for another timestamp',
-        () => `t=1782532875,v1=${sign(RAW)}`,
-      ],
+      ['a signature for another timestamp', () => `t=1782532875,v1=${sign(RAW)}`],
       ['no v1', () => `t=${T}`],
       ['no timestamp', () => `v1=${sign(RAW)}`],
     ])('drops a delivery with %s', async (_name, header) => {
@@ -330,15 +294,12 @@ describe('webhook triggers', () => {
       expect(await deliver({})).toEqual([])
       expect(log).toHaveBeenCalledWith(
         expect.stringMatching(
-          /^Dropped a webhook delivery: its X-DocSpring-Signature header is missing or doesn't match its body\./
-        )
+          /^Dropped a webhook delivery: its X-DocSpring-Signature header is missing or doesn't match its body\./,
+        ),
       )
       const changed = RAW.replace('processed', 'failed')
       expect(
-        await deliver(
-          { 'Http-X-Docspring-Signature': `t=${T},v1=${sign(RAW)}` },
-          changed
-        )
+        await deliver({ 'Http-X-Docspring-Signature': `t=${T},v1=${sign(RAW)}` }, changed),
       ).toEqual([])
     })
 

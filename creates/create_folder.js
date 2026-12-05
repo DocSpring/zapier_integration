@@ -13,9 +13,7 @@ const perform = async (z, bundle) => {
     method: 'POST',
     body: compact({
       name: text(input.name),
-      parent_folder_id: isRoot(input.parent_folder_id)
-        ? undefined
-        : text(input.parent_folder_id),
+      parent_folder_id: isRoot(input.parent_folder_id) ? undefined : text(input.parent_folder_id),
     }),
   })
   return response.data
@@ -39,8 +37,7 @@ module.exports = {
       },
       folderInput({
         label: 'Parent Folder',
-        helpText:
-          'The folder to create it in. Leave blank (or enter `root`) for the top level.',
+        helpText: 'The folder to create it in. Leave blank (or enter `root`) for the top level.',
       }),
     ],
     perform,

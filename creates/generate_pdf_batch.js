@@ -21,32 +21,23 @@ const submissionBatch = require('../lib/resources/submissionBatch')
 // The batch's submissions: line items (one row per PDF, each with its data and
 // metadata as JSON), or one JSON list with every property of a submission.
 function batchSubmissions(z, input) {
-  const fromJson = parseJson(
-    z,
-    input.submissions_json,
-    'Submissions (JSON)',
-    'array'
+  const fromJson = parseJson(z, input.submissions_json, 'Submissions (JSON)', 'array')
+  const rows = (Array.isArray(input.submissions) ? input.submissions : []).filter(
+    (row) => row && !Object.values(row).every(isBlank),
   )
-  const rows = (
-    Array.isArray(input.submissions) ? input.submissions : []
-  ).filter((row) => row && !Object.values(row).every(isBlank))
   if (fromJson && rows.length) {
     throw new z.errors.Error(
       'Use either Submissions or Submissions (JSON), not both.',
       'InvalidInput',
-      400
+      400,
     )
   }
   if (fromJson) return fromJson
   return rows.map((row, i) =>
     compact({
       data: parseJson(z, row.submission_data, `Submission ${i + 1} Data`) || {},
-      metadata: parseJson(
-        z,
-        row.submission_metadata,
-        `Submission ${i + 1} Metadata`
-      ),
-    })
+      metadata: parseJson(z, row.submission_metadata, `Submission ${i + 1} Metadata`),
+    }),
   )
 }
 
@@ -54,11 +45,7 @@ const perform = async (z, bundle) => {
   const input = bundle.inputData || {}
   const submissions = batchSubmissions(z, input)
   if (submissions.length === 0) {
-    throw new z.errors.Error(
-      'Add at least one submission to the batch.',
-      'InvalidInput',
-      400
-    )
+    throw new z.errors.Error('Add at least one submission to the batch.', 'InvalidInput', 400)
   }
   return createAndWait(z, bundle, {
     kind: SUBMISSION_BATCH,
@@ -80,8 +67,7 @@ module.exports = {
   noun: 'Submission Batch',
   display: {
     label: 'Create Submission Batch',
-    description:
-      'Creates up to 50 submissions in one request, from one template or several.',
+    description: 'Creates up to 50 submissions in one request, from one template or several.',
   },
   operation: {
     inputFields: [
@@ -109,16 +95,14 @@ module.exports = {
             label: 'Data (JSON)',
             type: 'text',
             required: false,
-            helpText:
-              'The values of the template\'s fields, such as `{"first_name": "Jane"}`.',
+            helpText: 'The values of the template\'s fields, such as `{"first_name": "Jane"}`.',
           },
           {
             key: 'submission_metadata',
             label: 'Metadata (JSON)',
             type: 'text',
             required: false,
-            helpText:
-              'Your own data about this submission, such as `{"row": 1}`.',
+            helpText: 'Your own data about this submission, such as `{"row": 1}`.',
           },
         ],
       },

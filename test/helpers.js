@@ -24,8 +24,7 @@ function runWithCursor(perform, bundle, store) {
     const cursor = {
       get: async () => store.cursor || null,
       set: async (value) => {
-        if (typeof value !== 'string')
-          throw new TypeError('cursor value must be a string')
+        if (typeof value !== 'string') throw new TypeError('cursor value must be a string')
         store.cursor = value
       },
     }
@@ -65,7 +64,7 @@ async function errorFrom(promise) {
   } catch (e) {
     try {
       return JSON.parse(e.message)
-    } catch (_e) {
+    } catch {
       return { message: e.message, name: e.name }
     }
   }

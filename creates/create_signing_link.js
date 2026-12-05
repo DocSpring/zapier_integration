@@ -7,11 +7,7 @@ const { signatureRequestToken } = require('../lib/resources/other')
 const perform = async (z, bundle) => {
   const input = bundle.inputData || {}
   const response = await apiRequest(z, {
-    url: apiPath(
-      'signature_requests',
-      seg(input.signature_request_id),
-      'tokens'
-    ),
+    url: apiPath('signature_requests', seg(input.signature_request_id), 'tokens'),
     method: 'POST',
     body: { type: text(input.type) || 'email' },
   })

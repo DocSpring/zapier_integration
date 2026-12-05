@@ -1,21 +1,13 @@
 'use strict'
 
 const nock = require('nock')
-const {
-  App,
-  appTester,
-  authData,
-  API,
-  apiError,
-  errorFrom,
-} = require('./helpers')
+const { App, appTester, authData, API, apiError, errorFrom } = require('./helpers')
 
 describe('authentication', () => {
   it('tests GET /api/v2/authentication on the region host with Basic auth and our User-Agent', async () => {
     const scope = nock(API, {
       reqheaders: {
-        authorization:
-          'Basic ' + Buffer.from('api_test_abc:sekret').toString('base64'),
+        authorization: 'Basic ' + Buffer.from('api_test_abc:sekret').toString('base64'),
         'user-agent': 'docspring-zapier/2.1.2',
       },
     })
@@ -31,11 +23,9 @@ describe('authentication', () => {
     nock(API)
       .get('/api/v2/authentication')
       .reply(401, apiError('unauthorized', 'Invalid API token'))
-    const error = await errorFrom(
-      appTester(App.authentication.test, { authData })
-    )
+    const error = await errorFrom(appTester(App.authentication.test, { authData }))
     expect(error.message).toBe(
-      'DocSpring API error 401 unauthorized: Invalid API token\nRequest ID: req_1234567890abcdef01'
+      'DocSpring API error 401 unauthorized: Invalid API token\nRequest ID: req_1234567890abcdef01',
     )
     expect(error.status).toBe(401)
   })
@@ -51,10 +41,10 @@ describe('authentication', () => {
           region: 'self_hosted',
           custom_host: 'docspring.example.com',
         },
-      })
+      }),
     )
     expect(error.message).toBe(
-      "This DocSpring server doesn't have API v2 yet. Upgrade it to the latest release, or use version 1.1.0 of this integration."
+      "This DocSpring server doesn't have API v2 yet. Upgrade it to the latest release, or use version 1.1.0 of this integration.",
     )
   })
 
@@ -69,14 +59,9 @@ describe('authentication', () => {
   })
 
   it('derives a Test/Live connection label from the token id and region', () => {
-    expect(App.authentication.connectionLabel({}, { authData })).toMatch(
-      /DocSpring Test · US/
-    )
+    expect(App.authentication.connectionLabel({}, { authData })).toMatch(/DocSpring Test · US/)
     expect(
-      App.authentication.connectionLabel(
-        {},
-        { authData: { region: 'eu', token_id: 'api_xyz' } }
-      )
+      App.authentication.connectionLabel({}, { authData: { region: 'eu', token_id: 'api_xyz' } }),
     ).toMatch(/DocSpring Live · EU/)
   })
 })

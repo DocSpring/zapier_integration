@@ -13,20 +13,14 @@ describe('normalizeHost', () => {
   })
 
   it('accepts a bare domain and defaults to https', () => {
-    expect(normalizeHost('docspring.example.com')).toBe(
-      'https://docspring.example.com'
-    )
-    expect(normalizeHost('  DocSpring.Example.com/ ')).toBe(
-      'https://DocSpring.Example.com'
-    )
+    expect(normalizeHost('docspring.example.com')).toBe('https://docspring.example.com')
+    expect(normalizeHost('  DocSpring.Example.com/ ')).toBe('https://DocSpring.Example.com')
   })
 
   it('preserves an explicit scheme and port, stripping trailing slashes', () => {
-    expect(normalizeHost('http://localhost:3000/')).toBe(
-      'http://localhost:3000'
-    )
+    expect(normalizeHost('http://localhost:3000/')).toBe('http://localhost:3000')
     expect(normalizeHost('https://docspring.example.com:8443//')).toBe(
-      'https://docspring.example.com:8443'
+      'https://docspring.example.com:8443',
     )
     expect(normalizeHost('10.0.0.5:8080')).toBe('https://10.0.0.5:8080')
   })
@@ -80,7 +74,7 @@ describe('toBoolean', () => {
 
   it("rejects what isn't a yes or no", () => {
     expect(() => toBoolean(z, 'maybe', 'Test PDF?')).toThrow(
-      'Test PDF? must be true or false, not "maybe".'
+      'Test PDF? must be true or false, not "maybe".',
     )
   })
 })
@@ -94,7 +88,7 @@ describe('toInteger', () => {
 
   it("rejects what isn't a whole number", () => {
     expect(() => toInteger(z, '1.5', 'Expires In')).toThrow(
-      'Expires In must be a whole number, not "1.5".'
+      'Expires In must be a whole number, not "1.5".',
     )
     expect(() => toInteger(z, 'soon', 'Expires In')).toThrow(/whole number/)
   })
@@ -110,23 +104,22 @@ describe('parseJson', () => {
   })
 
   it('rejects invalid JSON and the wrong kind of value', () => {
-    expect(() => parseJson(z, '{nope', 'Metadata')).toThrow(
-      /Metadata must be valid JSON/
-    )
-    expect(() => parseJson(z, '[1]', 'Metadata')).toThrow(
-      'Metadata must be a JSON object ({...}).'
-    )
+    expect(() => parseJson(z, '{nope', 'Metadata')).toThrow(/Metadata must be valid JSON/)
+    expect(() => parseJson(z, '[1]', 'Metadata')).toThrow('Metadata must be a JSON object ({...}).')
     expect(() => parseJson(z, '{"a": 1}', 'Fields', 'array')).toThrow(
-      'Fields must be a JSON list ([...]).'
+      'Fields must be a JSON list ([...]).',
     )
   })
 })
 
 describe('splitNames', () => {
   it('splits entries on commas and new lines, trims and dedupes', () => {
-    expect(
-      splitNames(['first_name, last_name', 'signature\ndate', 'first_name', ''])
-    ).toEqual(['first_name', 'last_name', 'signature', 'date'])
+    expect(splitNames(['first_name, last_name', 'signature\ndate', 'first_name', ''])).toEqual([
+      'first_name',
+      'last_name',
+      'signature',
+      'date',
+    ])
     expect(splitNames('')).toEqual([])
   })
 })
@@ -155,10 +148,7 @@ describe('seg', () => {
 
   // A URL treats `.` and `..` as "this folder" and "the folder above", so
   // encoding can't keep them in their segment.
-  it.each(['.', '..', ' .. ', ''])(
-    'rejects %p before it reaches a URL',
-    (id) => {
-      expect(() => seg(id)).toThrow(/ID/)
-    }
-  )
+  it.each(['.', '..', ' .. ', ''])('rejects %p before it reaches a URL', (id) => {
+    expect(() => seg(id)).toThrow(/ID/)
+  })
 })

@@ -1,26 +1,9 @@
 'use strict'
 
 const nock = require('nock')
-const {
-  App,
-  appTester,
-  authData,
-  API,
-  SYNC,
-  fakeClock,
-  errorFrom,
-} = require('../helpers')
+const { App, appTester, authData, API, SYNC, fakeClock, errorFrom } = require('../helpers')
 
 const create = (key) => App.creates[key].operation
-
-function capture(scope, method, path) {
-  const seen = {}
-  scope[method](path, (b) => {
-    seen.body = b
-    return true
-  })
-  return seen
-}
 
 describe('create_template', () => {
   it('creates a PDF template from a URL with AI field detection on the sync host, then waits for its PDF', async () => {
@@ -127,10 +110,10 @@ describe('create_template', () => {
           name: 'Lease',
           document_file: 'https://zapier-files.example.com/hydrated/slow',
         },
-      })
+      }),
     )
     expect(error.message).toBe(
-      "The template's PDF wasn't ready in time. Get the template later with Get Template (tpl_1)."
+      "The template's PDF wasn't ready in time. Get the template later with Get Template (tpl_1).",
     )
     expect(clock.now).toBeLessThanOrEqual(25000)
   })
@@ -151,10 +134,10 @@ describe('create_template', () => {
           name: 'Lease',
           document_file: 'https://zapier-files.example.com/hydrated/slower',
         },
-      })
+      }),
     )
     expect(error.message).toBe(
-      'The PDF File took too long to download, so nothing was created. Run the step again, or use PDF URL.'
+      'The PDF File took too long to download, so nothing was created. Run the step again, or use PDF URL.',
     )
   })
 
@@ -203,10 +186,10 @@ describe('create_template', () => {
           name: 'Lease',
           document_url: 'https://example.com/missing.pdf',
         },
-      })
+      }),
     )
     expect(error.message).toBe(
-      "The template's PDF couldn't be processed (state: download_failed): The URL returned a 404\nTemplate: tpl_1"
+      "The template's PDF couldn't be processed (state: download_failed): The URL returned a 404\nTemplate: tpl_1",
     )
   })
 
@@ -215,7 +198,7 @@ describe('create_template', () => {
       appTester(create('create_template').perform, {
         authData,
         inputData: { name: 'Lease' },
-      })
+      }),
     )
     expect(none.message).toBe('A PDF template needs a PDF URL or a PDF File.')
     const both = await errorFrom(
@@ -226,7 +209,7 @@ describe('create_template', () => {
           document_url: 'https://a/x.pdf',
           document_file: 'https://b/y',
         },
-      })
+      }),
     )
     expect(both.message).toBe('Use PDF URL or PDF File, not both.')
   })
@@ -283,7 +266,7 @@ describe('replace_template_pdf', () => {
           template_id: 'tpl_1',
           document_file: 'https://zapier-files.example.com/hydrated/slow',
         },
-      })
+      }),
     )
     expect(error.message).toMatch(/^The template's PDF wasn't ready in time/)
     expect(clock.now).toBeLessThanOrEqual(25000)
@@ -383,7 +366,7 @@ describe('template fields', () => {
       appTester(create('add_template_fields').perform, {
         authData,
         inputData: { template_id: 'tpl_1', fields: '{"name": "x"}' },
-      })
+      }),
     )
     expect(error.message).toBe('Fields must be a JSON list ([...]).')
   })
@@ -400,9 +383,7 @@ describe('template fields', () => {
       authData,
       inputData: { template_id: 'tpl_1' },
     })
-    expect(input.choices).toEqual([
-      { value: '7', sample: '7', label: 'first_name (page 1, ID 7)' },
-    ])
+    expect(input.choices).toEqual([{ value: '7', sample: '7', label: 'first_name (page 1, ID 7)' }])
 
     const scope = nock(API)
       .post('/api/v2/templates/tpl_1/fields/remove', { field_ids: [7, 8] })
@@ -430,9 +411,6 @@ describe('create_folder', () => {
       authData,
       inputData: { name: 'Leases', parent_folder_id: 'root' },
     })
-    expect(bodies).toEqual([
-      { name: 'Leases', parent_folder_id: 'fld_1' },
-      { name: 'Leases' },
-    ])
+    expect(bodies).toEqual([{ name: 'Leases', parent_folder_id: 'fld_1' }, { name: 'Leases' }])
   })
 })

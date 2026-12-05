@@ -89,8 +89,7 @@ module.exports = {
               filename: 'sub_1234567890abcdef01_page_1.png',
               content_type: 'image/png',
               size: 120394,
-              sha256:
-                '2c26b46b68ffc68ff99b453c1d30413413422d706483bfa0f98a5e886266e7ae',
+              sha256: '2c26b46b68ffc68ff99b453c1d30413413422d706483bfa0f98a5e886266e7ae',
             },
           ],
         },

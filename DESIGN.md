@@ -30,7 +30,7 @@ Architecture and rationale for the CLI integration. Companion to `README.md`.
 - `lib/middleware.js` `beforeRequest` prepends the standard host to root-relative paths
   and, **only for requests to this connection's DocSpring hosts**, adds
   `Authorization: Basic base64(token_id:token_secret)`, `User-Agent:
-docspring-zapier/<version>` (so `api_logs.user_agent` counts users by version),
+  docspring-zapier/<version>` (so `api_logs.user_agent` counts users by version),
   `Accept` and `Content-Type: application/json`. Requests anywhere else (downloading a
   file a user mapped into Create Template) never carry the credentials.
 - `afterResponse` turns DocSpring error responses into readable errors (below). There
