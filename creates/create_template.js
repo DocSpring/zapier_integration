@@ -18,11 +18,7 @@ const perform = async (z, bundle) => {
   const templateType = text(input.template_type) || 'pdf'
   const document = await documentSource(z, input)
   if (templateType === 'pdf' && Object.keys(document).length === 0) {
-    throw new z.errors.Error(
-      'A PDF template needs a PDF URL or a PDF File.',
-      'InvalidInput',
-      400
-    )
+    throw new z.errors.Error('A PDF template needs a PDF URL or a PDF File.', 'InvalidInput', 400)
   }
   return createAndWait(z, bundle, {
     kind: TEMPLATE,
@@ -30,15 +26,9 @@ const perform = async (z, bundle) => {
     body: compact({
       name: text(input.name),
       template_type: templateType,
-      parent_folder_id: isRoot(input.parent_folder_id)
-        ? undefined
-        : text(input.parent_folder_id),
+      parent_folder_id: isRoot(input.parent_folder_id) ? undefined : text(input.parent_folder_id),
       ...document,
-      detect_fields: toBoolean(
-        z,
-        input.detect_fields,
-        'Detect Fields With AI?'
-      ),
+      detect_fields: toBoolean(z, input.detect_fields, 'Detect Fields With AI?'),
       field_source: text(input.field_source),
       field_naming: text(input.field_naming),
       field_logic: text(input.field_logic),
@@ -98,8 +88,7 @@ module.exports = {
           choice('pdf_detection', 'Detect the fields from the page'),
           choice('pdf_form_fields', "Import the PDF's form fields"),
         ],
-        helpText:
-          'With Detect Fields: where the fields come from. Default: Auto.',
+        helpText: 'With Detect Fields: where the fields come from. Default: Auto.',
       },
       {
         key: 'field_naming',
@@ -117,10 +106,7 @@ module.exports = {
         label: 'Field Logic',
         type: 'string',
         required: false,
-        choices: [
-          choice('ai', 'Set up conditional logic with AI'),
-          choice('none', 'None'),
-        ],
+        choices: [choice('ai', 'Set up conditional logic with AI'), choice('none', 'None')],
         helpText:
           "With Detect Fields: whether AI sets up conditional logic and required fields. Default: your account's setting.",
       },

@@ -1,9 +1,6 @@
 'use strict'
 
-const {
-  jsonSchemaToZapierFields,
-  dataFromInputs,
-} = require('../../lib/templates')
+const { jsonSchemaToZapierFields, dataFromInputs } = require('../../lib/templates')
 
 const z = {
   errors: {
@@ -82,7 +79,7 @@ describe('jsonSchemaToZapierFields', () => {
         'data_json__items',
         'data_image__logo',
         'data_image__signature',
-      ].sort()
+      ].sort(),
     )
   })
 
@@ -146,8 +143,7 @@ describe('dataFromInputs', () => {
       data__address: { city: 'Auckland' },
       data_json__items: '[{"price": 9.5}]',
       data_image__logo: 'https://example.com/logo.png',
-      data_image__signature:
-        '{"text": {"name": "Jane Doe", "typeface": "Caveat"}}',
+      data_image__signature: '{"text": {"name": "Jane Doe", "typeface": "Caveat"}}',
     })
     expect(data).toEqual({
       full_name: 'Jane',
@@ -162,8 +158,6 @@ describe('dataFromInputs', () => {
   })
 
   it('reports JSON it cannot read', () => {
-    expect(() => dataFromInputs(z, { data_json__items: '[{' })).toThrow(
-      /items must be valid JSON/
-    )
+    expect(() => dataFromInputs(z, { data_json__items: '[{' })).toThrow(/items must be valid JSON/)
   })
 })

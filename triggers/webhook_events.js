@@ -8,6 +8,7 @@ const lists = require('../lib/performLists')
 // webhook-events in the DocSpring docs). Each subscribes a version 4 webhook to
 // its one event.
 //   [event type, label, description, filters, performList builder]
+/** @type {[string, string, string, object[], (eventType: string) => Function][]} */
 const EVENTS = [
   [
     'submission.created',
@@ -189,20 +190,20 @@ const NOUNS = {
   folder: 'Folder',
 }
 
-module.exports = EVENTS.map(
-  ([eventType, label, description, inputFields, performList]) => {
-    const resourceType = eventType.split('.')[0]
-    return makeHookTrigger({
-      key: eventType.replace('.', '_'),
-      noun: NOUNS[resourceType],
-      label,
-      description,
-      eventType,
-      resourceType,
-      inputFields,
-      performList: performList(eventType),
-    })
-  }
-)
+const triggers = EVENTS.map(([eventType, label, description, inputFields, performList]) => {
+  const resourceType = eventType.split('.')[0]
+  return makeHookTrigger({
+    key: eventType.replace('.', '_'),
+    noun: NOUNS[resourceType],
+    label,
+    description,
+    eventType,
+    resourceType,
+    inputFields,
+    performList: performList(eventType),
+  })
+})
 
-module.exports.EVENT_TYPES = EVENTS.map(([eventType]) => eventType)
+module.exports = Object.assign(triggers, {
+  EVENT_TYPES: EVENTS.map(([eventType]) => eventType),
+})

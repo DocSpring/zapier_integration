@@ -12,9 +12,7 @@ function sourceFiles(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const full = path.join(dir, entry.name)
     if (entry.isDirectory()) {
-      return ['node_modules', 'test', '.git', 'build'].includes(entry.name)
-        ? []
-        : sourceFiles(full)
+      return ['node_modules', 'test', '.git', 'build'].includes(entry.name) ? [] : sourceFiles(full)
     }
     return entry.name.endsWith('.js') ? [full] : []
   })
@@ -29,7 +27,7 @@ describe('app definition', () => {
 
   it('never calls API v1', () => {
     const offenders = sourceFiles(ROOT).filter((file) =>
-      fs.readFileSync(file, 'utf8').includes('/api/v1')
+      fs.readFileSync(file, 'utf8').includes('/api/v1'),
     )
     expect(offenders).toEqual([])
   })
@@ -62,7 +60,7 @@ describe('app definition', () => {
         'update_template_fields',
         'remove_template_fields',
         'create_folder',
-      ].sort()
+      ].sort(),
     )
     expect(Object.keys(App.searches).sort()).toEqual(
       [
@@ -76,7 +74,7 @@ describe('app definition', () => {
         'list_template_fields',
         'get_template_page_images',
         'list_folders',
-      ].sort()
+      ].sort(),
     )
     expect(App.searchOrCreates.list_folders).toMatchObject({
       search: 'list_folders',
@@ -111,21 +109,18 @@ describe('app definition', () => {
         'folder.created',
         'folder.updated',
         'folder.deleted',
-      ].sort()
+      ].sort(),
     )
     EVENT_TYPES.forEach((eventType) => {
       expect(App.triggers[eventType.replace('.', '_')]).toBeDefined()
     })
     const hidden = Object.values(App.triggers).filter((t) => t.display.hidden)
-    expect(hidden.map((t) => t.key).sort()).toEqual([
-      'folder_choices',
-      'template_choices',
-    ])
+    expect(hidden.map((t) => t.key).sort()).toEqual(['folder_choices', 'template_choices'])
   })
 
   it('never says "data request" or "UID" to users', () => {
     const userText = JSON.stringify(App, (key, value) =>
-      typeof value === 'function' ? undefined : value
+      typeof value === 'function' ? undefined : value,
     )
     expect(userText).not.toMatch(/data request/i)
     expect(userText).not.toMatch(/\bUID\b/)
@@ -135,11 +130,7 @@ describe('app definition', () => {
   it('links every required auth field to where its value is found (D002)', () => {
     const markdownLink = /\[[^\]]+\]\(https:\/\/[^)\s]+\)/
     const required = App.authentication.fields.filter((f) => f.required)
-    expect(required.map((f) => f.key)).toEqual([
-      'region',
-      'token_id',
-      'token_secret',
-    ])
+    expect(required.map((f) => f.key)).toEqual(['region', 'token_id', 'token_secret'])
     for (const field of required) {
       expect(field.helpText).toMatch(markdownLink)
     }

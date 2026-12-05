@@ -45,33 +45,19 @@ function withDefaultAuthType(request) {
   if (!request || typeof request !== 'object' || Array.isArray(request)) {
     return request
   }
-  return request.auth_type === undefined
-    ? { ...request, auth_type: 'email_link' }
-    : request
+  return request.auth_type === undefined ? { ...request, auth_type: 'email_link' } : request
 }
 
 const perform = async (z, bundle) => {
   const input = bundle.inputData || {}
-  const parsed = parseJson(
-    z,
-    input.signature_requests,
-    'Signature Requests',
-    'array'
-  )
+  const parsed = parseJson(z, input.signature_requests, 'Signature Requests', 'array')
   // An empty list is no signature requests: the email settings go only with
   // signers. Each one's authentication defaults to an email link, as in
   // Create Signature Request.
   const signatureRequests =
-    parsed && parsed.length > 0
-      ? parsed.map(withoutBlankText).map(withDefaultAuthType)
-      : undefined
+    parsed && parsed.length > 0 ? parsed.map(withoutBlankText).map(withDefaultAuthType) : undefined
   const response = await apiRequest(z, {
-    url: apiPath(
-      'templates',
-      seg(input.template_id),
-      'submissions',
-      'validate'
-    ),
+    url: apiPath('templates', seg(input.template_id), 'submissions', 'validate'),
     method: 'POST',
     params: compact({ version: text(input.version) }),
     body: compact({
@@ -91,7 +77,7 @@ async function dynamicFields(z, bundle) {
   let mode = 'docspring'
   try {
     mode = emailMode(z, input)
-  } catch (_e) {
+  } catch {
     // An invalid choice is reported by perform; show DocSpring's options meanwhile.
   }
   const fields = await templateSchemaFields({ optional: true })(z, bundle)

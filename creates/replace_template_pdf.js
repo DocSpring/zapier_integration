@@ -15,11 +15,7 @@ const perform = async (z, bundle) => {
   const input = bundle.inputData || {}
   const document = await documentSource(z, input)
   if (Object.keys(document).length === 0) {
-    throw new z.errors.Error(
-      'Add a PDF URL or a PDF File.',
-      'InvalidInput',
-      400
-    )
+    throw new z.errors.Error('Add a PDF URL or a PDF File.', 'InvalidInput', 400)
   }
   return createAndWait(z, bundle, {
     kind: TEMPLATE,
@@ -51,8 +47,7 @@ module.exports = {
         label: 'Reimport Fields?',
         type: 'boolean',
         required: false,
-        helpText:
-          "Replace all of the template's fields with the fillable fields in the new PDF.",
+        helpText: "Replace all of the template's fields with the fillable fields in the new PDF.",
       },
       waitInput("template's PDF"),
     ],

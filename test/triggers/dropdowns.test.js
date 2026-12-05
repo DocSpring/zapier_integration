@@ -21,11 +21,7 @@ describe('template_choices (Template dropdowns)', () => {
       .query({ limit: '100', cursor: 'tpl_2' })
       .reply(200, page(['tpl_3'], null))
 
-    const first = await runWithCursor(
-      method,
-      { authData, meta: { page: 0 } },
-      cursors
-    )
+    const first = await runWithCursor(method, { authData, meta: { page: 0 } }, cursors)
     expect(first).toEqual([
       {
         id: 'tpl_1',
@@ -40,23 +36,15 @@ describe('template_choices (Template dropdowns)', () => {
         path: '/Contracts',
       },
     ])
-    const second = await runWithCursor(
-      method,
-      { authData, meta: { page: 1 } },
-      cursors
-    )
+    const second = await runWithCursor(method, { authData, meta: { page: 1 } }, cursors)
     expect(second.map((t) => t.id)).toEqual(['tpl_3'])
     // The last page leaves no cursor, so there's no third request.
-    expect(
-      await runWithCursor(method, { authData, meta: { page: 2 } }, cursors)
-    ).toEqual([])
+    expect(await runWithCursor(method, { authData, meta: { page: 2 } }, cursors)).toEqual([])
   })
 
   it('stops at 1,000 templates', async () => {
     const cursors = { cursor: 'tpl_1000' }
-    expect(
-      await runWithCursor(method, { authData, meta: { page: 10 } }, cursors)
-    ).toEqual([])
+    expect(await runWithCursor(method, { authData, meta: { page: 10 } }, cursors)).toEqual([])
   })
 })
 
@@ -82,20 +70,12 @@ describe('folder_choices (Folder dropdowns)', () => {
         next_cursor: null,
       })
 
-    const first = await runWithCursor(
-      method,
-      { authData, meta: { page: 0 } },
-      cursors
-    )
+    const first = await runWithCursor(method, { authData, meta: { page: 0 } }, cursors)
     expect(first).toEqual([
       { id: 'fld_1', label: '/Contracts', name: 'Contracts' },
       { id: 'fld_2', label: '/Contracts/2026', name: '2026' },
     ])
-    const second = await runWithCursor(
-      method,
-      { authData, meta: { page: 1 } },
-      cursors
-    )
+    const second = await runWithCursor(method, { authData, meta: { page: 1 } }, cursors)
     expect(second).toEqual([{ id: 'fld_3', label: '/Old', name: 'Old' }])
   })
 })

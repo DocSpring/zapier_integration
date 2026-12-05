@@ -9,10 +9,27 @@ const {
   SYNC,
   fakeClock,
   errorFrom,
+  saveBody,
 } = require('../helpers')
 
 describe('check_data', () => {
   const op = App.creates.check_data.operation
+
+  // Runs Check Data for template tpl_1 with these inputs, and returns the body it sent.
+  async function checkData(inputs) {
+    let body
+    nock(API)
+      .post(
+        '/api/v2/templates/tpl_1/submissions/validate',
+        saveBody((b) => (body = b)),
+      )
+      .reply(200, { valid: true })
+    await appTester(op.perform, {
+      authData,
+      inputData: { template_id: 'tpl_1', ...inputs },
+    })
+    return body
+  }
 
   it('validates the data with version in the query, and returns valid: false without failing', async () => {
     let body
@@ -23,10 +40,10 @@ describe('check_data', () => {
       error: { code: 'invalid_data' },
     }
     nock(API)
-      .post('/api/v2/templates/tpl_1/submissions/validate', (b) => {
-        body = b
-        return true
-      })
+      .post(
+        '/api/v2/templates/tpl_1/submissions/validate',
+        saveBody((b) => (body = b)),
+      )
       .query({ version: '1' })
       .reply(200, result)
     const output = await appTester(op.perform, {
@@ -36,8 +53,7 @@ describe('check_data', () => {
         version: '1',
         data__first_name: 'Jane',
         test: 'false',
-        signature_requests:
-          '[{"fields": ["signature"], "auth_type": "email_link"}]',
+        signature_requests: '[{"fields": ["signature"], "auth_type": "email_link"}]',
       },
     })
     expect(output).toEqual(result)
@@ -48,13 +64,13 @@ describe('check_data', () => {
     })
   })
 
-  it("checks the email settings Create Signature Request sends, only with signature requests", async () => {
+  it('checks the email settings Create Signature Request sends, only with signature requests', async () => {
     const bodies = []
     nock(API)
-      .post('/api/v2/templates/tpl_1/submissions/validate', (b) => {
-        bodies.push(b)
-        return true
-      })
+      .post(
+        '/api/v2/templates/tpl_1/submissions/validate',
+        saveBody((b) => bodies.push(b)),
+      )
       .times(3)
       .reply(200, { valid: true })
     const settings = {
@@ -105,21 +121,10 @@ describe('check_data', () => {
   })
 
   it('leaves out blank values in the signature requests, which the API refuses', async () => {
-    let body
-    nock(API)
-      .post('/api/v2/templates/tpl_1/submissions/validate', (b) => {
-        body = b
-        return true
-      })
-      .reply(200, { valid: true })
-    await appTester(op.perform, {
-      authData,
-      inputData: {
-        template_id: 'tpl_1',
-        send_email: 'self',
-        signature_requests:
-          '[{"fields": ["signature"], "auth_type": "password", "email": "", "name": "  ", "role": "Signer 1"}]',
-      },
+    const body = await checkData({
+      send_email: 'self',
+      signature_requests:
+        '[{"fields": ["signature"], "auth_type": "password", "email": "", "name": "  ", "role": "Signer 1"}]',
     })
     expect(body.signature_requests).toEqual([
       { fields: ['signature'], auth_type: 'password', role: 'Signer 1' },
@@ -127,40 +132,18 @@ describe('check_data', () => {
   })
 
   it('treats an empty list as no signature requests, so no email settings are sent', async () => {
-    let body
-    nock(API)
-      .post('/api/v2/templates/tpl_1/submissions/validate', (b) => {
-        body = b
-        return true
-      })
-      .reply(200, { valid: true })
-    await appTester(op.perform, {
-      authData,
-      inputData: {
-        template_id: 'tpl_1',
-        signing_order: 'parallel',
-        signature_requests: '[]',
-      },
+    const body = await checkData({
+      signing_order: 'parallel',
+      signature_requests: '[]',
     })
     expect(body).toEqual({ data: {} })
   })
 
   it("defaults each signature request's authentication to an email link, as Create Signature Request does", async () => {
-    let body
-    nock(API)
-      .post('/api/v2/templates/tpl_1/submissions/validate', (b) => {
-        body = b
-        return true
-      })
-      .reply(200, { valid: true })
-    await appTester(op.perform, {
-      authData,
-      inputData: {
-        template_id: 'tpl_1',
-        send_email: 'self',
-        signature_requests:
-          '[{"name": "Jane Doe", "fields": ["signature"]}, {"fields": ["initials"], "auth_type": "password"}]',
-      },
+    const body = await checkData({
+      send_email: 'self',
+      signature_requests:
+        '[{"name": "Jane Doe", "fields": ["signature"]}, {"fields": ["initials"], "auth_type": "password"}]',
     })
     expect(body.signature_requests).toEqual([
       { name: 'Jane Doe', fields: ['signature'], auth_type: 'email_link' },
@@ -232,12 +215,7 @@ describe('generate_submission_files', () => {
 
   it("offers a Word template submission's PDF, Word document and OpenDocument file, and asks for them", async () => {
     const formats = op.inputFields.find((f) => f.key === 'formats')
-    expect(formats.choices.map((c) => c.value)).toEqual([
-      'png',
-      'pdf',
-      'docx',
-      'odt',
-    ])
+    expect(formats.choices.map((c) => c.value)).toEqual(['png', 'pdf', 'docx', 'odt'])
     expect(formats.default).toBe('png')
     nock(SYNC)
       .post('/api/v2/submissions/sub_1/generate_files', {
@@ -266,26 +244,21 @@ describe('generate_submission_files', () => {
         files: { png: { state: 'error', error_message: 'Too many pages' } },
       })
     const error = await errorFrom(
-      appTester(op.perform, { authData, inputData: { submission_id: 'sub_1' } })
+      appTester(op.perform, { authData, inputData: { submission_id: 'sub_1' } }),
     )
     expect(error.message).toBe(
-      "The png files couldn't be made (state: error): Too many pages\nSubmission: sub_1"
+      "The png files couldn't be made (state: error): Too many pages\nSubmission: sub_1",
     )
   })
 })
 
 describe('expire_submission', () => {
   it('deletes the submission and returns it as it was expired', async () => {
-    nock(API)
-      .delete('/api/v2/submissions/sub_1')
-      .reply(200, { id: 'sub_1', expired: true })
-    const result = await appTester(
-      App.creates.expire_submission.operation.perform,
-      {
-        authData,
-        inputData: { submission_id: 'sub_1' },
-      }
-    )
+    nock(API).delete('/api/v2/submissions/sub_1').reply(200, { id: 'sub_1', expired: true })
+    const result = await appTester(App.creates.expire_submission.operation.perform, {
+      authData,
+      inputData: { submission_id: 'sub_1' },
+    })
     expect(result).toEqual({ id: 'sub_1', expired: true })
   })
 })
@@ -297,12 +270,9 @@ describe('create_signing_link', () => {
     const token = {
       id: 'tok_1',
       type: 'api',
-      signature_request_url:
-        'https://app.docspring.com/signature_requests/srq_1?x',
+      signature_request_url: 'https://app.docspring.com/signature_requests/srq_1?x',
     }
-    nock(API)
-      .post('/api/v2/signature_requests/srq_1/tokens', { type: 'api' })
-      .reply(201, token)
+    nock(API).post('/api/v2/signature_requests/srq_1/tokens', { type: 'api' }).reply(201, token)
     const result = await appTester(op.perform, {
       authData,
       inputData: { signature_request_id: 'srq_1', type: 'api' },
@@ -325,26 +295,23 @@ describe('create_signing_link', () => {
 describe('IDs in paths', () => {
   // `..` would move the request up a level: Expire Submission with the ID
   // `..` would send DELETE /api/v2/ (and `../templates/tpl_1` is encoded).
-  it.each(['..', '.', ' .. '])(
-    'rejects %p as an ID before sending anything',
-    async (id) => {
-      const error = await errorFrom(
-        appTester(App.creates.expire_submission.operation.perform, {
-          authData,
-          inputData: { submission_id: id },
-        })
-      )
-      expect(error.message).toBe(`"${id.trim()}" isn't a valid ID.`)
-      expect(error.code).toBe('InvalidInput')
-    }
-  )
+  it.each(['..', '.', ' .. '])('rejects %p as an ID before sending anything', async (id) => {
+    const error = await errorFrom(
+      appTester(App.creates.expire_submission.operation.perform, {
+        authData,
+        inputData: { submission_id: id },
+      }),
+    )
+    expect(error.message).toBe(`"${id.trim()}" isn't a valid ID.`)
+    expect(error.code).toBe('InvalidInput')
+  })
 
   it('rejects a blank ID instead of sending a request to the list path', async () => {
     const error = await errorFrom(
       appTester(App.searches.get_submission.operation.perform, {
         authData,
         inputData: { submission_id: '  ' },
-      })
+      }),
     )
     expect(error.message).toBe('An ID is blank.')
   })

@@ -2,15 +2,7 @@
 
 const { apiPath, apiRequest } = require('../lib/api')
 const { formatApiError } = require('../lib/errors')
-const {
-  compact,
-  parseJson,
-  seg,
-  splitNames,
-  text,
-  toBoolean,
-  toInteger,
-} = require('../lib/util')
+const { compact, parseJson, seg, splitNames, text, toBoolean, toInteger } = require('../lib/util')
 const {
   dataFromInputs,
   dataJsonInput,
@@ -65,7 +57,7 @@ function signerCount(z, input) {
     throw new z.errors.Error(
       `Number of Signers must be from 1 to ${MAX_SIGNERS}.`,
       'InvalidInput',
-      400
+      400,
     )
   }
   return count
@@ -106,10 +98,7 @@ function signerFields(count, fieldChoices) {
         label: `Signer ${i}: Role`,
         type: 'string',
         required: false,
-        choices: Array.from(
-          { length: MAX_SIGNERS },
-          (_v, n) => `Signer ${n + 1}`
-        ),
+        choices: Array.from({ length: MAX_SIGNERS }, (_v, n) => `Signer ${n + 1}`),
         helpText:
           "Which of the template's signers this is. Leave blank to go in order (the first signer is Signer 1). " +
           'Set it for every signer or for none.',
@@ -131,8 +120,7 @@ function signerFields(count, fieldChoices) {
         label: `Signer ${i}: Authentication Provider`,
         type: 'string',
         required: false,
-        helpText:
-          'For OAuth: the service that signed them in, such as `google`.',
+        helpText: 'For OAuth: the service that signed them in, such as `google`.',
       },
       {
         key: `${p}signing_step`,
@@ -157,9 +145,8 @@ function signerFields(count, fieldChoices) {
         label: `Signer ${i}: Ignore Unknown Fields?`,
         type: 'boolean',
         required: false,
-        helpText:
-          "Leave out field names the template doesn't have, instead of failing.",
-      }
+        helpText: "Leave out field names the template doesn't have, instead of failing.",
+      },
     )
   }
   return fields
@@ -183,7 +170,7 @@ function emailModeFields(z, input) {
   let mode = 'docspring'
   try {
     mode = emailMode(z, input)
-  } catch (_e) {
+  } catch {
     // An invalid choice is reported by perform; show DocSpring's options meanwhile.
   }
   return mode === 'self' ? [signingLinkTypeInput] : emailOptionFields
@@ -197,7 +184,7 @@ async function dynamicFields(z, bundle) {
   let count = 1
   try {
     count = signerCount(z, input)
-  } catch (_e) {
+  } catch {
     // An invalid count is reported by perform; show one signer meanwhile.
   }
   const modeFields = emailModeFields(z, input)
@@ -229,11 +216,7 @@ function signatureRequestsFromInputs(z, input) {
     const p = `signer_${i}_`
     const fields = splitNames(input[`${p}fields`])
     if (fields.length === 0) {
-      throw new z.errors.Error(
-        `Signer ${i} needs at least one field.`,
-        'InvalidInput',
-        400
-      )
+      throw new z.errors.Error(`Signer ${i} needs at least one field.`, 'InvalidInput', 400)
     }
     const authType = text(input[`${p}auth_type`]) || 'email_link'
     const authProvider = text(input[`${p}auth_provider`])
@@ -241,7 +224,7 @@ function signatureRequestsFromInputs(z, input) {
       throw new z.errors.Error(
         `Signer ${i} uses OAuth, so it needs an Authentication Provider (such as google).`,
         'InvalidInput',
-        400
+        400,
       )
     }
     requests.push(
@@ -250,24 +233,20 @@ function signatureRequestsFromInputs(z, input) {
         email: text(input[`${p}email`]),
         role: text(input[`${p}role`]),
         fields,
-        signing_step: toInteger(
-          z,
-          input[`${p}signing_step`],
-          `Signer ${i}: Signing Step`
-        ),
+        signing_step: toInteger(z, input[`${p}signing_step`], `Signer ${i}: Signing Step`),
         auth_type: authType,
         auth_provider: authProvider,
         prefilled_values_editable: toBoolean(
           z,
           input[`${p}prefilled_values_editable`],
-          `Signer ${i}: Can Change Prefilled Values?`
+          `Signer ${i}: Can Change Prefilled Values?`,
         ),
         ignore_unknown_fields: toBoolean(
           z,
           input[`${p}ignore_unknown_fields`],
-          `Signer ${i}: Ignore Unknown Fields?`
+          `Signer ${i}: Ignore Unknown Fields?`,
         ),
-      })
+      }),
     )
   }
   return requests
@@ -287,7 +266,7 @@ function signingLinksFailed(z, created, missing, reason, status) {
       `Submission: ${created.id}`,
     ].join('\n'),
     'SigningLinkFailed',
-    status
+    status,
   )
 }
 
@@ -315,7 +294,7 @@ async function withSigningLinks(z, created, linkType, startedAt) {
           created,
           missing,
           "There wasn't time to make them within Zapier's time limit.",
-          504
+          504,
         )
       }
       try {
@@ -335,13 +314,7 @@ async function withSigningLinks(z, created, linkType, startedAt) {
       await clock.sleep(retryAfter)
     }
     if (response.status >= 400) {
-      throw signingLinksFailed(
-        z,
-        created,
-        missing,
-        formatApiError(response),
-        response.status
-      )
+      throw signingLinksFailed(z, created, missing, formatApiError(response), response.status)
     }
     enriched.push({
       ...request,
@@ -355,14 +328,12 @@ const perform = async (z, bundle) => {
   const startedAt = clock.now()
   const input = bundle.inputData || {}
   const settings = emailSettings(z, input)
-  const linkType = settings.send_email
-    ? 'none'
-    : text(input.signing_link_type) || 'email'
+  const linkType = settings.send_email ? 'none' : text(input.signing_link_type) || 'email'
   if (!LINK_TYPES.some((type) => type.value === linkType)) {
     throw new z.errors.Error(
       `Signing Link must be email, api or none, not "${linkType}".`,
       'InvalidInput',
-      400
+      400,
     )
   }
   const body = compact({

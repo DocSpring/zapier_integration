@@ -22,10 +22,7 @@ const test = async (z, bundle) => {
 const connectionLabel = (z, bundle) => {
   const tokenId = (bundle.authData && bundle.authData.token_id) || ''
   const env = tokenId.startsWith('api_test_') ? 'Test' : 'Live'
-  const region = (
-    (bundle.authData && bundle.authData.region) ||
-    'us'
-  ).toUpperCase()
+  const region = ((bundle.authData && bundle.authData.region) || 'us').toUpperCase()
   return `DocSpring ${env} · ${region}${tokenId ? ` · ${tokenId}` : ''}`
 }
 

@@ -1,18 +1,18 @@
 'use strict'
 
+// jscpd:ignore-start: the same requires as move_template.js, which jscpd counts as a copy.
 const { apiPath, apiRequest } = require('../lib/api')
 const { isRoot } = require('../lib/documents')
 const { compact, seg, text } = require('../lib/util')
 const { templateInput, folderInput } = require('../lib/templates')
 const template = require('../lib/resources/template')
+// jscpd:ignore-end
 
 const perform = async (z, bundle) => {
   const input = bundle.inputData || {}
   // Blank: the copy goes in the template's own folder (left out). `root`:
   // the top level (null).
-  const folder = isRoot(input.parent_folder_id)
-    ? null
-    : text(input.parent_folder_id)
+  const folder = isRoot(input.parent_folder_id) ? null : text(input.parent_folder_id)
   const response = await apiRequest(z, {
     url: apiPath('templates', seg(input.template_id), 'copy'),
     method: 'POST',
@@ -30,8 +30,7 @@ module.exports = {
   noun: 'Template',
   display: {
     label: 'Copy Template',
-    description:
-      'Copies a template, or one of its published versions, to a new template.',
+    description: 'Copies a template, or one of its published versions, to a new template.',
   },
   operation: {
     inputFields: [
@@ -41,8 +40,7 @@ module.exports = {
         label: 'Name',
         type: 'string',
         required: false,
-        helpText:
-          'Default: the template\'s name and a number, such as "Contract (2)".',
+        helpText: 'Default: the template\'s name and a number, such as "Contract (2)".',
       },
       folderInput({
         helpText:
