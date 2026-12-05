@@ -1,0 +1,53 @@
+{
+  "_comment": "npm audit advisories scripts/check_audit.mjs lets through. Each needs a reason and an expiry at most six months away; the check fails once an entry expires or no longer matches anything.",
+  "ignores": [
+    {
+      "id": "GHSA-ghv9-86vm-4v8m",
+      "package": "cross-spawn",
+      "reason": "Jest's dependency (through execa), dev only, and the bug is on Windows. The fixed 7.1.1 came out on 28 Nov 2026: run npm update cross-spawn once it's 7 days old.",
+      "expires": "2026-12-13"
+    },
+    {
+      "id": "GHSA-m6qr-m48x-3xhh",
+      "package": "cross-spawn",
+      "reason": "As GHSA-ghv9-86vm-4v8m.",
+      "expires": "2026-12-13"
+    },
+    {
+      "id": "GHSA-w3gc-668g-rf8f",
+      "package": "cross-spawn",
+      "reason": "As GHSA-ghv9-86vm-4v8m.",
+      "expires": "2026-12-13"
+    },
+    {
+      "id": "GHSA-3g3m-2fjr-6pw4",
+      "package": "glob",
+      "reason": "Jest 30's own dependency (its reporters and coverage), dev only: Jest's version ranges don't take a fixed release yet. Check again with the next Jest release.",
+      "expires": "2027-03-05"
+    },
+    {
+      "id": "GHSA-qxr8-q827-836c",
+      "package": "glob",
+      "reason": "Jest 30's own dependency (its reporters and coverage), dev only: Jest's version ranges don't take a fixed release yet. Check again with the next Jest release.",
+      "expires": "2027-03-05"
+    },
+    {
+      "id": "GHSA-c6wh-w8c3-cv3g",
+      "package": "glob",
+      "reason": "Jest 30's own dependency (its reporters and coverage), dev only: Jest's version ranges don't take a fixed release yet. Check again with the next Jest release.",
+      "expires": "2027-03-05"
+    },
+    {
+      "id": "GHSA-g3hv-75wg-m249",
+      "package": "minimatch",
+      "reason": "Jest 30's own dependency (its reporters and coverage), dev only: Jest's version ranges don't take a fixed release yet. Check again with the next Jest release.",
+      "expires": "2027-03-05"
+    },
+    {
+      "id": "GHSA-c859-jr93-m5j4",
+      "package": "minimatch",
+      "reason": "Jest 30's own dependency (its reporters and coverage), dev only: Jest's version ranges don't take a fixed release yet. Check again with the next Jest release.",
+      "expires": "2027-03-05"
+    }
+  ]
+}

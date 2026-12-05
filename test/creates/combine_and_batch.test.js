@@ -10,6 +10,7 @@ const {
   fakeClock,
   apiError,
   errorFrom,
+  saveBody,
 } = require('../helpers')
 
 describe('combine_pdfs', () => {
@@ -19,10 +20,10 @@ describe('combine_pdfs', () => {
     fakeClock()
     let body
     nock(SYNC)
-      .post('/api/v2/combined_pdfs', (b) => {
-        body = b
-        return true
-      })
+      .post(
+        '/api/v2/combined_pdfs',
+        saveBody((b) => (body = b)),
+      )
       .query({ wait: 'false' })
       .reply(201, { id: 'com_1', state: 'pending' })
     const poll = nock(API)
@@ -74,10 +75,10 @@ describe('combine_pdfs', () => {
   it('defaults a source to a submission and checks each one has an ID or URL', async () => {
     let body
     nock(SYNC)
-      .post('/api/v2/combined_pdfs', (b) => {
-        body = b
-        return true
-      })
+      .post(
+        '/api/v2/combined_pdfs',
+        saveBody((b) => (body = b)),
+      )
       .query(true)
       .reply(201, { id: 'com_1', state: 'processed' })
     await appTester(op.perform, {
@@ -119,10 +120,10 @@ describe('generate_pdf_batch', () => {
     fakeClock()
     let body
     nock(SYNC)
-      .post('/api/v2/submissions/batches', (b) => {
-        body = b
-        return true
-      })
+      .post(
+        '/api/v2/submissions/batches',
+        saveBody((b) => (body = b)),
+      )
       .query({ wait: 'false' })
       .reply(201, { id: 'sbb_1', state: 'pending', processed_at: null })
     nock(API).get('/api/v2/submissions/batches/sbb_1').reply(200, {
@@ -165,10 +166,10 @@ describe('generate_pdf_batch', () => {
   it('takes the submissions as a JSON list instead', async () => {
     let body
     nock(SYNC)
-      .post('/api/v2/submissions/batches', (b) => {
-        body = b
-        return true
-      })
+      .post(
+        '/api/v2/submissions/batches',
+        saveBody((b) => (body = b)),
+      )
       .query(true)
       .reply(201, {
         id: 'sbb_1',

@@ -1,9 +1,34 @@
 'use strict'
 
 const nock = require('nock')
-const { App, appTester, authData, API, apiError, errorFrom, fakeClock } = require('../helpers')
+const {
+  App,
+  appTester,
+  authData,
+  API,
+  apiError,
+  errorFrom,
+  fakeClock,
+  saveBody,
+} = require('../helpers')
 
 const op = App.creates.create_signature_request.operation
+
+// Creates a signature request for template tpl_1 with these inputs, and returns the body it sent.
+async function createWith(inputs) {
+  let body
+  nock(API)
+    .post(
+      '/api/v2/templates/tpl_1/submissions',
+      saveBody((b) => (body = b)),
+    )
+    .reply(201, created)
+  await appTester(op.perform, {
+    authData,
+    inputData: { template_id: 'tpl_1', ...inputs },
+  })
+  return body
+}
 const dynamicFields = op.inputFields[op.inputFields.length - 1]
 
 const created = {
@@ -110,10 +135,10 @@ describe('create_signature_request', () => {
 
     let body
     nock(API)
-      .post('/api/v2/templates/tpl_9/submissions', (b) => {
-        body = b
-        return true
-      })
+      .post(
+        '/api/v2/templates/tpl_9/submissions',
+        saveBody((b) => (body = b)),
+      )
       .reply(201, { ...created, signature_requests: [] })
     await appTester(op.perform, {
       authData,
@@ -129,10 +154,10 @@ describe('create_signature_request', () => {
   it('creates the submission with signature_requests on the standard host and, when you send the links, a signing link for each', async () => {
     let body
     const scope = nock(API)
-      .post('/api/v2/templates/tpl_1/submissions', (b) => {
-        body = b
-        return true
-      })
+      .post(
+        '/api/v2/templates/tpl_1/submissions',
+        saveBody((b) => (body = b)),
+      )
       .query({ version: 'draft' })
       .reply(201, created)
       .post('/api/v2/signature_requests/srq_1/tokens', { type: 'email' })
@@ -196,10 +221,10 @@ describe('create_signature_request', () => {
   it('lets DocSpring email the signers by default, and makes no signing links', async () => {
     let body
     const scope = nock(API)
-      .post('/api/v2/templates/tpl_1/submissions', (b) => {
-        body = b
-        return true
-      })
+      .post(
+        '/api/v2/templates/tpl_1/submissions',
+        saveBody((b) => (body = b)),
+      )
       .reply(201, {
         ...created,
         signature_requests: created.signature_requests.map((r) => ({
@@ -232,36 +257,24 @@ describe('create_signature_request', () => {
   })
 
   it("sends DocSpring's email options, the signing order and each signer's step, leaving out empty ones", async () => {
-    let body
-    nock(API)
-      .post('/api/v2/templates/tpl_1/submissions', (b) => {
-        body = b
-        return true
-      })
-      .reply(201, created)
-
-    await appTester(op.perform, {
-      authData,
-      inputData: {
-        template_id: 'tpl_1',
-        send_email: 'docspring',
-        signing_order: 'sequential',
-        email_subject: ' Please sign {{ document.name }} ',
-        email_message: 'Sign by Friday.',
-        cc: ['records@example.com, legal@example.com'],
-        reminder_interval_days: '3',
-        reminder_max_count: 2,
-        reply_to: '',
-        notification_emails: [],
-        notify_when_signed: 'true',
-        signer_count: '2',
-        signer_1_email: 'jane@example.com',
-        signer_1_fields: ['signature'],
-        signer_1_signing_step: '1',
-        signer_2_email: 'john@example.com',
-        signer_2_fields: ['initials'],
-        signer_2_signing_step: 2,
-      },
+    const body = await createWith({
+      send_email: 'docspring',
+      signing_order: 'sequential',
+      email_subject: ' Please sign {{ document.name }} ',
+      email_message: 'Sign by Friday.',
+      cc: ['records@example.com, legal@example.com'],
+      reminder_interval_days: '3',
+      reminder_max_count: 2,
+      reply_to: '',
+      notification_emails: [],
+      notify_when_signed: 'true',
+      signer_count: '2',
+      signer_1_email: 'jane@example.com',
+      signer_1_fields: ['signature'],
+      signer_1_signing_step: '1',
+      signer_2_email: 'john@example.com',
+      signer_2_fields: ['initials'],
+      signer_2_signing_step: 2,
     })
 
     expect(body).toEqual({
@@ -293,10 +306,10 @@ describe('create_signature_request', () => {
   it("leaves out DocSpring's email options when you send the links, which the API refuses then", async () => {
     let body
     nock(API)
-      .post('/api/v2/templates/tpl_1/submissions', (b) => {
-        body = b
-        return true
-      })
+      .post(
+        '/api/v2/templates/tpl_1/submissions',
+        saveBody((b) => (body = b)),
+      )
       .reply(201, { ...created, signature_requests: [] })
 
     await appTester(op.perform, {
@@ -323,25 +336,13 @@ describe('create_signature_request', () => {
   })
 
   it("sends [[ signer.name ]] and DocSpring's other variables as {{ }}, which Zapier would empty", async () => {
-    let body
-    nock(API)
-      .post('/api/v2/templates/tpl_1/submissions', (b) => {
-        body = b
-        return true
-      })
-      .reply(201, created)
-
-    await appTester(op.perform, {
-      authData,
-      inputData: {
-        template_id: 'tpl_1',
-        email_subject: 'Please sign, [[ signer.name ]]',
-        email_message:
-          'Hi [[signer.name]] ([[ signer.email ]]), [[ sender.name ]] at [[ account.name ]] sent ' +
-          '[[ document.name ]]. Keep [[ this ]] and [[ signer.nmae ]].',
-        signer_1_email: 'jane@example.com',
-        signer_1_fields: ['signature'],
-      },
+    const body = await createWith({
+      email_subject: 'Please sign, [[ signer.name ]]',
+      email_message:
+        'Hi [[signer.name]] ([[ signer.email ]]), [[ sender.name ]] at [[ account.name ]] sent ' +
+        '[[ document.name ]]. Keep [[ this ]] and [[ signer.nmae ]].',
+      signer_1_email: 'jane@example.com',
+      signer_1_fields: ['signature'],
     })
 
     expect(body.email_subject).toBe('Please sign, {{ signer.name }}')

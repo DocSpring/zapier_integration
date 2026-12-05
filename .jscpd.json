@@ -1,0 +1,17 @@
+{
+  "path": [
+    "authentication.js",
+    "index.js",
+    "creates",
+    "lib",
+    "searches",
+    "triggers",
+    "scripts",
+    "test"
+  ],
+  "minLines": 8,
+  "threshold": 0,
+  "reporters": ["console"],
+  "silent": true,
+  "gitignore": true
+}

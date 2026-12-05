@@ -71,8 +71,16 @@ async function errorFrom(promise) {
   throw new Error('Expected the promise to reject')
 }
 
+// A nock body matcher that matches any body and hands it to `save`, so a test can check what was sent:
+// `.post(path, saveBody((b) => (body = b)))`.
+const saveBody = (save) => (b) => {
+  save(b)
+  return true
+}
+
 module.exports = {
   App,
+  saveBody,
   appTester,
   authData,
   API,

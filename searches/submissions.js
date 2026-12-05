@@ -15,12 +15,12 @@ function getById({
   label,
   description,
   idKey,
-  idLabel,
-  idHelp,
-  idInput,
+  idLabel = undefined,
+  idHelp = undefined,
+  idInput = undefined,
   path,
   extraInputs = [],
-  params,
+  params = undefined,
   resource,
 }) {
   return {

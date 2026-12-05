@@ -1,10 +1,35 @@
 'use strict'
 
 const nock = require('nock')
-const { App, appTester, authData, API, SYNC, fakeClock, errorFrom } = require('../helpers')
+const {
+  App,
+  appTester,
+  authData,
+  API,
+  SYNC,
+  fakeClock,
+  errorFrom,
+  saveBody,
+} = require('../helpers')
 
 describe('check_data', () => {
   const op = App.creates.check_data.operation
+
+  // Runs Check Data for template tpl_1 with these inputs, and returns the body it sent.
+  async function checkData(inputs) {
+    let body
+    nock(API)
+      .post(
+        '/api/v2/templates/tpl_1/submissions/validate',
+        saveBody((b) => (body = b)),
+      )
+      .reply(200, { valid: true })
+    await appTester(op.perform, {
+      authData,
+      inputData: { template_id: 'tpl_1', ...inputs },
+    })
+    return body
+  }
 
   it('validates the data with version in the query, and returns valid: false without failing', async () => {
     let body
@@ -15,10 +40,10 @@ describe('check_data', () => {
       error: { code: 'invalid_data' },
     }
     nock(API)
-      .post('/api/v2/templates/tpl_1/submissions/validate', (b) => {
-        body = b
-        return true
-      })
+      .post(
+        '/api/v2/templates/tpl_1/submissions/validate',
+        saveBody((b) => (body = b)),
+      )
       .query({ version: '1' })
       .reply(200, result)
     const output = await appTester(op.perform, {
@@ -42,10 +67,10 @@ describe('check_data', () => {
   it('checks the email settings Create Signature Request sends, only with signature requests', async () => {
     const bodies = []
     nock(API)
-      .post('/api/v2/templates/tpl_1/submissions/validate', (b) => {
-        bodies.push(b)
-        return true
-      })
+      .post(
+        '/api/v2/templates/tpl_1/submissions/validate',
+        saveBody((b) => bodies.push(b)),
+      )
       .times(3)
       .reply(200, { valid: true })
     const settings = {
@@ -96,21 +121,10 @@ describe('check_data', () => {
   })
 
   it('leaves out blank values in the signature requests, which the API refuses', async () => {
-    let body
-    nock(API)
-      .post('/api/v2/templates/tpl_1/submissions/validate', (b) => {
-        body = b
-        return true
-      })
-      .reply(200, { valid: true })
-    await appTester(op.perform, {
-      authData,
-      inputData: {
-        template_id: 'tpl_1',
-        send_email: 'self',
-        signature_requests:
-          '[{"fields": ["signature"], "auth_type": "password", "email": "", "name": "  ", "role": "Signer 1"}]',
-      },
+    const body = await checkData({
+      send_email: 'self',
+      signature_requests:
+        '[{"fields": ["signature"], "auth_type": "password", "email": "", "name": "  ", "role": "Signer 1"}]',
     })
     expect(body.signature_requests).toEqual([
       { fields: ['signature'], auth_type: 'password', role: 'Signer 1' },
@@ -118,40 +132,18 @@ describe('check_data', () => {
   })
 
   it('treats an empty list as no signature requests, so no email settings are sent', async () => {
-    let body
-    nock(API)
-      .post('/api/v2/templates/tpl_1/submissions/validate', (b) => {
-        body = b
-        return true
-      })
-      .reply(200, { valid: true })
-    await appTester(op.perform, {
-      authData,
-      inputData: {
-        template_id: 'tpl_1',
-        signing_order: 'parallel',
-        signature_requests: '[]',
-      },
+    const body = await checkData({
+      signing_order: 'parallel',
+      signature_requests: '[]',
     })
     expect(body).toEqual({ data: {} })
   })
 
   it("defaults each signature request's authentication to an email link, as Create Signature Request does", async () => {
-    let body
-    nock(API)
-      .post('/api/v2/templates/tpl_1/submissions/validate', (b) => {
-        body = b
-        return true
-      })
-      .reply(200, { valid: true })
-    await appTester(op.perform, {
-      authData,
-      inputData: {
-        template_id: 'tpl_1',
-        send_email: 'self',
-        signature_requests:
-          '[{"name": "Jane Doe", "fields": ["signature"]}, {"fields": ["initials"], "auth_type": "password"}]',
-      },
+    const body = await checkData({
+      send_email: 'self',
+      signature_requests:
+        '[{"name": "Jane Doe", "fields": ["signature"]}, {"fields": ["initials"], "auth_type": "password"}]',
     })
     expect(body.signature_requests).toEqual([
       { name: 'Jane Doe', fields: ['signature'], auth_type: 'email_link' },

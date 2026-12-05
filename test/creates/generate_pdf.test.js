@@ -10,9 +10,27 @@ const {
   fakeClock,
   apiError,
   errorFrom,
+  saveBody,
 } = require('../helpers')
 
 const op = App.creates.generate_pdf.operation
+
+// Creates a submission for template tpl_1 with these inputs, and returns the body it sent.
+async function generateWith(inputs) {
+  let body
+  nock(SYNC)
+    .post(
+      '/api/v2/templates/tpl_1/submissions',
+      saveBody((b) => (body = b)),
+    )
+    .query(true)
+    .reply(201, processed)
+  await appTester(op.perform, {
+    authData,
+    inputData: { template_id: 'tpl_1', ...inputs },
+  })
+  return body
+}
 const dynamicFields = op.inputFields[op.inputFields.length - 1]
 
 const pending = { id: 'sub_1', state: 'pending', files: {} }
@@ -49,10 +67,10 @@ describe('generate_pdf', () => {
     fakeClock()
     let body
     const scope = nock(SYNC)
-      .post('/api/v2/templates/tpl_1/submissions', (b) => {
-        body = b
-        return true
-      })
+      .post(
+        '/api/v2/templates/tpl_1/submissions',
+        saveBody((b) => (body = b)),
+      )
       .query({ wait: 'false', version: 'draft' })
       .reply(201, pending)
     const poll = nock(API)
@@ -98,22 +116,10 @@ describe('generate_pdf', () => {
   // A template ID mapped from an earlier step has no fields to show, so its
   // data comes as JSON. A template field with a value wins over the same key.
   it('merges Data (JSON) under the template field inputs', async () => {
-    let body
-    nock(SYNC)
-      .post('/api/v2/templates/tpl_1/submissions', (b) => {
-        body = b
-        return true
-      })
-      .query(true)
-      .reply(201, processed)
-    await appTester(op.perform, {
-      authData,
-      inputData: {
-        template_id: 'tpl_1',
-        json_data: '{"name": "From JSON", "address": {"city": "Auckland"}, "age": 42}',
-        data__name: 'Jane',
-        data__age: '',
-      },
+    const body = await generateWith({
+      json_data: '{"name": "From JSON", "address": {"city": "Auckland"}, "age": 42}',
+      data__name: 'Jane',
+      data__age: '',
     })
     expect(body.data).toEqual({
       name: 'Jane',
@@ -149,18 +155,7 @@ describe('generate_pdf', () => {
   })
 
   it('sends test: true only when the PDF is a test', async () => {
-    let body
-    nock(SYNC)
-      .post('/api/v2/templates/tpl_1/submissions', (b) => {
-        body = b
-        return true
-      })
-      .query(true)
-      .reply(201, processed)
-    await appTester(op.perform, {
-      authData,
-      inputData: { template_id: 'tpl_1', test: true },
-    })
+    const body = await generateWith({ test: true })
     expect(body).toEqual({ data: {}, test: true })
   })
 
@@ -314,10 +309,10 @@ describe('generate_pdf', () => {
     }
     let body
     nock(SYNC)
-      .post('/api/v2/templates/tpl_1/submissions', (b) => {
-        body = b
-        return true
-      })
+      .post(
+        '/api/v2/templates/tpl_1/submissions',
+        saveBody((b) => (body = b)),
+      )
       .query(true)
       .reply(201, {
         id: 'sub_1',

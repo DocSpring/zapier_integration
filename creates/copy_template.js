@@ -1,10 +1,12 @@
 'use strict'
 
+// jscpd:ignore-start: the same requires as move_template.js, which jscpd counts as a copy.
 const { apiPath, apiRequest } = require('../lib/api')
 const { isRoot } = require('../lib/documents')
 const { compact, seg, text } = require('../lib/util')
 const { templateInput, folderInput } = require('../lib/templates')
 const template = require('../lib/resources/template')
+// jscpd:ignore-end
 
 const perform = async (z, bundle) => {
   const input = bundle.inputData || {}

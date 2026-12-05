@@ -1,0 +1,3 @@
+[default]
+# A test checks that a misspelt variable, [[ signer.nmae ]], is passed through unchanged.
+extend-ignore-re = ['signer\.nmae']

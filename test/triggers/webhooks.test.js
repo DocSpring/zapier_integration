@@ -2,7 +2,7 @@
 
 const crypto = require('crypto')
 const nock = require('nock')
-const { App, appTester, authData, API, apiError, errorFrom } = require('../helpers')
+const { App, appTester, authData, API, apiError, errorFrom, saveBody } = require('../helpers')
 const { EVENT_TYPES } = require('../../triggers/webhook_events')
 
 const trigger = (key) => App.triggers[key].operation
@@ -11,10 +11,10 @@ describe('webhook triggers', () => {
   it('subscribe with a flat API v2 webhook body: v2 event name, no version, filters; keeps the ID and signing secret', async () => {
     let body
     nock(API)
-      .post('/api/v2/webhooks', (b) => {
-        body = b
-        return true
-      })
+      .post(
+        '/api/v2/webhooks',
+        saveBody((b) => (body = b)),
+      )
       .reply(201, {
         id: 'whk_1',
         version: 4,
@@ -47,10 +47,10 @@ describe('webhook triggers', () => {
   it.each(EVENT_TYPES)('%s subscribes to its own event', async (eventType) => {
     let body
     nock(API)
-      .post('/api/v2/webhooks', (b) => {
-        body = b
-        return true
-      })
+      .post(
+        '/api/v2/webhooks',
+        saveBody((b) => (body = b)),
+      )
       .reply(201, { id: 'whk_1' })
     await appTester(trigger(eventType.replace('.', '_')).performSubscribe, {
       authData,
@@ -241,6 +241,7 @@ describe('webhook triggers', () => {
       crypto.createHmac('sha256', secret).update(`${t}.${body}`, 'utf8').digest('hex')
     const perform = trigger('submission_processed').perform
     // Zapier's bundle.rawRequest renames headers: `Http-` + Camel-Case.
+    /** @param {{ id: string, secret?: string }} [subscribeData] */
     const deliver = (headers, content = RAW, subscribeData = { id: 'whk_1', secret: SECRET }) =>
       appTester(perform, {
         authData,
