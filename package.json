@@ -21,13 +21,13 @@
   },
   "devDependencies": {
     "@types/jest": "30.0.0",
-    "@types/node": "22.20.7",
+    "@types/node": "26.6.11",
     "jest": "30.5.2",
     "jscpd": "5.4.3",
     "knip": "6.49.0",
-    "nock": "^13.5.4",
-    "oxfmt": "0.80.0",
-    "oxlint": "1.95.0",
+    "nock": "^15.0.7",
+    "oxfmt": "0.81.0",
+    "oxlint": "1.96.0",
     "typescript": "7.0.2"
   },
   "private": true,
