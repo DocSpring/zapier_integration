@@ -2,11 +2,7 @@
 
 const { apiPath, apiRequest } = require('../lib/api')
 const { asArray, parseJson, seg, text, toInteger } = require('../lib/util')
-const {
-  templateInput,
-  templateDropdown,
-  fetchTemplateFields,
-} = require('../lib/templates')
+const { templateInput, templateDropdown, fetchTemplateFields } = require('../lib/templates')
 const { templateFields } = require('../lib/resources/other')
 
 // Add, Update and Remove Template Fields. Adding and updating take the fields
@@ -45,7 +41,7 @@ const addTemplateFields = {
         'A JSON list of fields, such as `[{"name": "first_name", "type": "string", "page": 1, "x": 72, "y": 100, ' +
           '"width": 200, "height": 20}]`. Settings left out have their defaults. A field with the name of one of the ' +
           "template's fields shares its settings (`type`, `required`, `default` and others): leave them out or give " +
-          'the same values, and change them for every field with the name with Update Template Fields.'
+          'the same values, and change them for every field with the name with Update Template Fields.',
       ),
     ],
     perform: sendFields('POST'),
@@ -66,7 +62,7 @@ const updateTemplateFields = {
       templateInput,
       fieldsJsonInput(
         'A JSON list of changes, each with the `id` of the field it changes, such as ' +
-          '`[{"id": 1, "required": false}]`. Settings left out keep their values. Get the IDs with List Template Fields.'
+          '`[{"id": 1, "required": false}]`. Settings left out keep their values. Get the IDs with List Template Fields.',
       ),
     ],
     perform: sendFields('PUT'),
@@ -78,10 +74,7 @@ const updateTemplateFields = {
 // The Field IDs input lists the template's fields once a template is chosen:
 // the draft's, since that's what fields are removed from.
 async function fieldIdChoices(z, bundle) {
-  const fields = await fetchTemplateFields(
-    z,
-    (bundle.inputData || {}).template_id
-  )
+  const fields = await fetchTemplateFields(z, (bundle.inputData || {}).template_id)
   const choices = fields.map((field) => ({
     value: String(field.id),
     sample: String(field.id),
@@ -95,8 +88,7 @@ async function fieldIdChoices(z, bundle) {
       list: true,
       required: true,
       ...(choices.length ? { choices } : {}),
-      helpText:
-        'The fields to remove, or their IDs (from List Template Fields).',
+      helpText: 'The fields to remove, or their IDs (from List Template Fields).',
     },
   ]
 }
@@ -112,23 +104,12 @@ const removeTemplateFields = {
     inputFields: [templateDropdown, fieldIdChoices],
     perform: async (z, bundle) => {
       const input = bundle.inputData || {}
-      const ids = asArray(input.field_ids).map((id) =>
-        toInteger(z, id, 'Field ID')
-      )
+      const ids = asArray(input.field_ids).map((id) => toInteger(z, id, 'Field ID'))
       if (ids.length === 0) {
-        throw new z.errors.Error(
-          'Choose at least one field to remove.',
-          'InvalidInput',
-          400
-        )
+        throw new z.errors.Error('Choose at least one field to remove.', 'InvalidInput', 400)
       }
       const response = await apiRequest(z, {
-        url: apiPath(
-          'templates',
-          seg(text(input.template_id)),
-          'fields',
-          'remove'
-        ),
+        url: apiPath('templates', seg(text(input.template_id)), 'fields', 'remove'),
         method: 'POST',
         body: { field_ids: ids },
       })

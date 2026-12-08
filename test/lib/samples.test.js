@@ -165,11 +165,9 @@ const FIELD_KEYS = [
 
 describe('samples', () => {
   it('Template samples have every key TemplateSummary and Template require', () => {
-    expect(Object.keys(template.sample).sort()).toEqual(
-      [...TEMPLATE_SUMMARY_KEYS].sort()
-    )
+    expect(Object.keys(template.sample).sort()).toEqual([...TEMPLATE_SUMMARY_KEYS].sort())
     expect(Object.keys(template.fullSample).sort()).toEqual(
-      [...TEMPLATE_SUMMARY_KEYS, ...TEMPLATE_EXTRA_KEYS].sort()
+      [...TEMPLATE_SUMMARY_KEYS, ...TEMPLATE_EXTRA_KEYS].sort(),
     )
   })
 

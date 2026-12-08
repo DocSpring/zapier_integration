@@ -9,9 +9,7 @@ const template = require('../lib/resources/template')
 const perform = async (z, bundle) => {
   const input = bundle.inputData || {}
   // `parent_folder_id` is required: null (blank or `root`) is the top level.
-  const folder = isRoot(input.parent_folder_id)
-    ? null
-    : text(input.parent_folder_id) || null
+  const folder = isRoot(input.parent_folder_id) ? null : text(input.parent_folder_id) || null
   const response = await apiRequest(z, {
     url: apiPath('templates', seg(input.template_id), 'move'),
     method: 'POST',
@@ -25,15 +23,13 @@ module.exports = {
   noun: 'Template',
   display: {
     label: 'Move Template',
-    description:
-      'Moves a template, with all of its published versions, to another folder.',
+    description: 'Moves a template, with all of its published versions, to another folder.',
   },
   operation: {
     inputFields: [
       templateInput,
       folderInput({
-        helpText:
-          'The folder to move it to. Leave blank (or enter `root`) for the top level.',
+        helpText: 'The folder to move it to. Leave blank (or enter `root`) for the top level.',
       }),
     ],
     perform,

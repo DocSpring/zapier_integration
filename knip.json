@@ -1,0 +1,15 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": ["test/**/*.test.js", "scripts/*.{js,mjs}"],
+  "project": [
+    "*.js",
+    "creates/**/*.js",
+    "lib/**/*.js",
+    "searches/**/*.js",
+    "triggers/**/*.js",
+    "test/**/*.js",
+    "scripts/**/*.{js,mjs}"
+  ],
+  "ignoreBinaries": ["mise", "zapier-platform"],
+  "ignoreExportsUsedInFile": true
+}

@@ -91,8 +91,7 @@ module.exports = {
       key: 'list_folders',
       display: {
         label: 'Find or Create Folder',
-        description:
-          "Finds a folder by name, or creates it when there isn't one.",
+        description: "Finds a folder by name, or creates it when there isn't one.",
       },
       search: 'list_folders',
       create: 'create_folder',

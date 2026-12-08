@@ -9,9 +9,26 @@ const {
   apiError,
   errorFrom,
   fakeClock,
+  saveBody,
 } = require('../helpers')
 
 const op = App.creates.create_signature_request.operation
+
+// Creates a signature request for template tpl_1 with these inputs, and returns the body it sent.
+async function createWith(inputs) {
+  let body
+  nock(API)
+    .post(
+      '/api/v2/templates/tpl_1/submissions',
+      saveBody((b) => (body = b)),
+    )
+    .reply(201, created)
+  await appTester(op.perform, {
+    authData,
+    inputData: { template_id: 'tpl_1', ...inputs },
+  })
+  return body
+}
 const dynamicFields = op.inputFields[op.inputFields.length - 1]
 
 const created = {
@@ -70,9 +87,7 @@ describe('create_signature_request', () => {
     expect(byKey.signer_2_email).toBeDefined()
     expect(byKey.signer_3_email).toBeUndefined()
     expect(byKey.signer_1_auth_type.default).toBe('email_link')
-    expect(byKey.signer_1_auth_type.choices.map((c) => c.value)).not.toContain(
-      'none'
-    )
+    expect(byKey.signer_1_auth_type.choices.map((c) => c.value)).not.toContain('none')
     // Prefill fields are optional, and only signers fill in signature fields.
     expect(byKey.data__first_name).toMatchObject({
       required: false,
@@ -107,10 +122,7 @@ describe('create_signature_request', () => {
     })
     expect(scope.isDone()).toBe(true)
     // Each name once, in the API's order, without fields that take no value.
-    expect(fields.find((f) => f.key === 'signer_1_fields').choices).toEqual([
-      'signature',
-      'date',
-    ])
+    expect(fields.find((f) => f.key === 'signer_1_fields').choices).toEqual(['signature', 'date'])
   })
 
   it('shows only the signer inputs for a template mapped from an earlier step, and prefills from Data (JSON)', async () => {
@@ -118,17 +130,15 @@ describe('create_signature_request', () => {
       authData,
       inputData: { template_id: '{{123__id}}', signer_count: '1' },
     })
-    expect(fields.find((f) => f.key === 'signer_1_fields')).not.toHaveProperty(
-      'choices'
-    )
+    expect(fields.find((f) => f.key === 'signer_1_fields')).not.toHaveProperty('choices')
     expect(fields.some((f) => f.key.startsWith('data'))).toBe(false)
 
     let body
     nock(API)
-      .post('/api/v2/templates/tpl_9/submissions', (b) => {
-        body = b
-        return true
-      })
+      .post(
+        '/api/v2/templates/tpl_9/submissions',
+        saveBody((b) => (body = b)),
+      )
       .reply(201, { ...created, signature_requests: [] })
     await appTester(op.perform, {
       authData,
@@ -144,10 +154,10 @@ describe('create_signature_request', () => {
   it('creates the submission with signature_requests on the standard host and, when you send the links, a signing link for each', async () => {
     let body
     const scope = nock(API)
-      .post('/api/v2/templates/tpl_1/submissions', (b) => {
-        body = b
-        return true
-      })
+      .post(
+        '/api/v2/templates/tpl_1/submissions',
+        saveBody((b) => (body = b)),
+      )
       .query({ version: 'draft' })
       .reply(201, created)
       .post('/api/v2/signature_requests/srq_1/tokens', { type: 'email' })
@@ -201,9 +211,7 @@ describe('create_signature_request', () => {
     expect(body).not.toHaveProperty('editable')
     expect(result.state).toBe('waiting_for_signature_requests')
     expect(result.first_signature_request_id).toBe('srq_1')
-    expect(result.first_signing_url).toBe(
-      tokenFor('srq_1').signature_request_url
-    )
+    expect(result.first_signing_url).toBe(tokenFor('srq_1').signature_request_url)
     expect(result.signature_requests.map((r) => r.signing_url)).toEqual([
       tokenFor('srq_1').signature_request_url,
       tokenFor('srq_2').signature_request_url,
@@ -213,10 +221,10 @@ describe('create_signature_request', () => {
   it('lets DocSpring email the signers by default, and makes no signing links', async () => {
     let body
     const scope = nock(API)
-      .post('/api/v2/templates/tpl_1/submissions', (b) => {
-        body = b
-        return true
-      })
+      .post(
+        '/api/v2/templates/tpl_1/submissions',
+        saveBody((b) => (body = b)),
+      )
       .reply(201, {
         ...created,
         signature_requests: created.signature_requests.map((r) => ({
@@ -242,49 +250,31 @@ describe('create_signature_request', () => {
     // nock fails any request it wasn't given, such as a token.
     expect(scope.isDone()).toBe(true)
     expect(body.send_email).toBe(true)
-    expect(body.signature_requests.map((r) => r.auth_type)).toEqual([
-      'email_link',
-      'email_link',
-    ])
-    expect(result.signature_requests.map((r) => r.signing_url)).toEqual([
-      null,
-      null,
-    ])
+    expect(body.signature_requests.map((r) => r.auth_type)).toEqual(['email_link', 'email_link'])
+    expect(result.signature_requests.map((r) => r.signing_url)).toEqual([null, null])
     expect(result.first_signature_request_id).toBe('srq_1')
     expect(result.first_signing_url).toBeNull()
   })
 
   it("sends DocSpring's email options, the signing order and each signer's step, leaving out empty ones", async () => {
-    let body
-    nock(API)
-      .post('/api/v2/templates/tpl_1/submissions', (b) => {
-        body = b
-        return true
-      })
-      .reply(201, created)
-
-    await appTester(op.perform, {
-      authData,
-      inputData: {
-        template_id: 'tpl_1',
-        send_email: 'docspring',
-        signing_order: 'sequential',
-        email_subject: ' Please sign {{ document.name }} ',
-        email_message: 'Sign by Friday.',
-        cc: ['records@example.com, legal@example.com'],
-        reminder_interval_days: '3',
-        reminder_max_count: 2,
-        reply_to: '',
-        notification_emails: [],
-        notify_when_signed: 'true',
-        signer_count: '2',
-        signer_1_email: 'jane@example.com',
-        signer_1_fields: ['signature'],
-        signer_1_signing_step: '1',
-        signer_2_email: 'john@example.com',
-        signer_2_fields: ['initials'],
-        signer_2_signing_step: 2,
-      },
+    const body = await createWith({
+      send_email: 'docspring',
+      signing_order: 'sequential',
+      email_subject: ' Please sign {{ document.name }} ',
+      email_message: 'Sign by Friday.',
+      cc: ['records@example.com, legal@example.com'],
+      reminder_interval_days: '3',
+      reminder_max_count: 2,
+      reply_to: '',
+      notification_emails: [],
+      notify_when_signed: 'true',
+      signer_count: '2',
+      signer_1_email: 'jane@example.com',
+      signer_1_fields: ['signature'],
+      signer_1_signing_step: '1',
+      signer_2_email: 'john@example.com',
+      signer_2_fields: ['initials'],
+      signer_2_signing_step: 2,
     })
 
     expect(body).toEqual({
@@ -316,10 +306,10 @@ describe('create_signature_request', () => {
   it("leaves out DocSpring's email options when you send the links, which the API refuses then", async () => {
     let body
     nock(API)
-      .post('/api/v2/templates/tpl_1/submissions', (b) => {
-        body = b
-        return true
-      })
+      .post(
+        '/api/v2/templates/tpl_1/submissions',
+        saveBody((b) => (body = b)),
+      )
       .reply(201, { ...created, signature_requests: [] })
 
     await appTester(op.perform, {
@@ -346,31 +336,19 @@ describe('create_signature_request', () => {
   })
 
   it("sends [[ signer.name ]] and DocSpring's other variables as {{ }}, which Zapier would empty", async () => {
-    let body
-    nock(API)
-      .post('/api/v2/templates/tpl_1/submissions', (b) => {
-        body = b
-        return true
-      })
-      .reply(201, created)
-
-    await appTester(op.perform, {
-      authData,
-      inputData: {
-        template_id: 'tpl_1',
-        email_subject: 'Please sign, [[ signer.name ]]',
-        email_message:
-          'Hi [[signer.name]] ([[ signer.email ]]), [[ sender.name ]] at [[ account.name ]] sent ' +
-          '[[ document.name ]]. Keep [[ this ]] and [[ signer.nmae ]].',
-        signer_1_email: 'jane@example.com',
-        signer_1_fields: ['signature'],
-      },
+    const body = await createWith({
+      email_subject: 'Please sign, [[ signer.name ]]',
+      email_message:
+        'Hi [[signer.name]] ([[ signer.email ]]), [[ sender.name ]] at [[ account.name ]] sent ' +
+        '[[ document.name ]]. Keep [[ this ]] and [[ signer.nmae ]].',
+      signer_1_email: 'jane@example.com',
+      signer_1_fields: ['signature'],
     })
 
     expect(body.email_subject).toBe('Please sign, {{ signer.name }}')
     expect(body.email_message).toBe(
       'Hi {{ signer.name }} ({{ signer.email }}), {{ sender.name }} at {{ account.name }} sent ' +
-        '{{ document.name }}. Keep [[ this ]] and [[ signer.nmae ]].'
+        '{{ document.name }}. Keep [[ this ]] and [[ signer.nmae ]].',
     )
   })
 
@@ -398,11 +376,9 @@ describe('create_signature_request', () => {
           send_email: 'yes',
           signer_1_fields: ['a'],
         },
-      })
+      }),
     )
-    expect(error.message).toContain(
-      'Emails to Signers must be docspring or self, not "yes".'
-    )
+    expect(error.message).toContain('Emails to Signers must be docspring or self, not "yes".')
   })
 
   it("shows DocSpring's email options, or the link type when you send the links, and a signing step for each signer", async () => {
@@ -427,7 +403,7 @@ describe('create_signature_request', () => {
         'notify_when_signed',
         'signer_1_signing_step',
         'signer_2_signing_step',
-      ])
+      ]),
     )
     expect(docspring).not.toContain('signing_link_type')
 
@@ -455,9 +431,7 @@ describe('create_signature_request', () => {
         signer_1_fields: ['a'],
       },
     })
-    expect(withApi.first_signing_url).toBe(
-      tokenFor('srq_1').signature_request_url
-    )
+    expect(withApi.first_signing_url).toBe(tokenFor('srq_1').signature_request_url)
 
     nock(API).post('/api/v2/templates/tpl_1/submissions').reply(201, created)
     const none = await appTester(op.perform, {
@@ -479,7 +453,7 @@ describe('create_signature_request', () => {
       appTester(op.perform, {
         authData,
         inputData: { template_id: 'tpl_1', signer_1_email: 'a@x.com' },
-      })
+      }),
     )
     expect(noFields.message).toBe('Signer 1 needs at least one field.')
 
@@ -491,10 +465,10 @@ describe('create_signature_request', () => {
           signer_1_fields: ['a'],
           signer_1_auth_type: 'oauth',
         },
-      })
+      }),
     )
     expect(noProvider.message).toMatch(
-      /Signer 1 uses OAuth, so it needs an Authentication Provider/
+      /Signer 1 uses OAuth, so it needs an Authentication Provider/,
     )
   })
 
@@ -515,14 +489,12 @@ describe('create_signature_request', () => {
           send_email: 'self',
           signer_1_fields: ['a'],
         },
-      })
+      }),
     )
     expect(error.message).toMatch(
-      /^The signature requests were created, but the signing link for srq_1 couldn't be made\. Make it with Create Signing Link instead of running this step again\./
+      /^The signature requests were created, but the signing link for srq_1 couldn't be made\. Make it with Create Signing Link instead of running this step again\./,
     )
-    expect(error.message).toMatch(
-      /DocSpring API error 500 internal_error: Something went wrong/
-    )
+    expect(error.message).toMatch(/DocSpring API error 500 internal_error: Something went wrong/)
     expect(error.message).toMatch(/Submission: sub_1/)
   })
 
@@ -595,7 +567,7 @@ describe('create_signature_request', () => {
           signer_2_fields: ['b'],
           signer_3_fields: ['c'],
         },
-      })
+      }),
     )
     expect(error.code).toBe('SigningLinkFailed')
     expect(error.message).toBe(
@@ -605,7 +577,7 @@ describe('create_signature_request', () => {
         'DocSpring API error 429 rate_limited: Too many requests',
         'Request ID: req_1234567890abcdef01',
         'Submission: sub_1',
-      ].join('\n')
+      ].join('\n'),
     )
     expect(clock.sleeps).toEqual([])
   })
@@ -624,10 +596,10 @@ describe('create_signature_request', () => {
           send_email: 'self',
           signer_1_fields: ['a'],
         },
-      })
+      }),
     )
     expect(error.message).toMatch(
-      /^The signature requests were created, but the signing links for srq_1, srq_2 couldn't be made\./
+      /^The signature requests were created, but the signing links for srq_1, srq_2 couldn't be made\./,
     )
     expect(error.message).toMatch(/socket hang up/)
     expect(error.message).toMatch(/Submission: sub_1$/)
@@ -650,7 +622,7 @@ describe('create_signature_request', () => {
           send_email: 'self',
           signer_1_fields: ['a'],
         },
-      })
+      }),
     )
     expect(error.message).toBe(
       [
@@ -658,7 +630,7 @@ describe('create_signature_request', () => {
           'Make them with Create Signing Link instead of running this step again.',
         "There wasn't time to make them within Zapier's time limit.",
         'Submission: sub_1',
-      ].join('\n')
+      ].join('\n'),
     )
   })
 })

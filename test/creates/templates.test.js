@@ -9,17 +9,24 @@ const {
   SYNC,
   fakeClock,
   errorFrom,
+  saveBody,
 } = require('../helpers')
 
 const create = (key) => App.creates[key].operation
 
-function capture(scope, method, path) {
-  const seen = {}
-  scope[method](path, (b) => {
-    seen.body = b
-    return true
-  })
-  return seen
+// A PDF File whose download takes 20 seconds, and a template whose PDF stays pending: for the tests that check the
+// download counts against Zapier's 30 seconds.
+function slowDownloadThenPendingPdf(clock) {
+  nock('https://zapier-files.example.com')
+    .get('/hydrated/slow')
+    .reply(() => {
+      clock.now += 20000
+      return [200, Buffer.from('%PDF-1.7 test')]
+    })
+  nock(API)
+    .get('/api/v2/templates/tpl_1')
+    .times(20)
+    .reply(200, { id: 'tpl_1', document: { state: 'pending' } })
 }
 
 describe('create_template', () => {
@@ -105,20 +112,11 @@ describe('create_template', () => {
   // from the start of the step, not from after the download.
   it('counts the PDF File download against the wait', async () => {
     const clock = fakeClock()
-    nock('https://zapier-files.example.com')
-      .get('/hydrated/slow')
-      .reply(() => {
-        clock.now += 20000
-        return [200, Buffer.from('%PDF-1.7 test')]
-      })
+    slowDownloadThenPendingPdf(clock)
     nock(SYNC)
       .post('/api/v2/templates')
       .query(true)
       .reply(201, { id: 'tpl_1', document: { state: 'pending' } })
-    nock(API)
-      .get('/api/v2/templates/tpl_1')
-      .times(20)
-      .reply(200, { id: 'tpl_1', document: { state: 'pending' } })
 
     const error = await errorFrom(
       appTester(create('create_template').perform, {
@@ -127,10 +125,10 @@ describe('create_template', () => {
           name: 'Lease',
           document_file: 'https://zapier-files.example.com/hydrated/slow',
         },
-      })
+      }),
     )
     expect(error.message).toBe(
-      "The template's PDF wasn't ready in time. Get the template later with Get Template (tpl_1)."
+      "The template's PDF wasn't ready in time. Get the template later with Get Template (tpl_1).",
     )
     expect(clock.now).toBeLessThanOrEqual(25000)
   })
@@ -151,10 +149,10 @@ describe('create_template', () => {
           name: 'Lease',
           document_file: 'https://zapier-files.example.com/hydrated/slower',
         },
-      })
+      }),
     )
     expect(error.message).toBe(
-      'The PDF File took too long to download, so nothing was created. Run the step again, or use PDF URL.'
+      'The PDF File took too long to download, so nothing was created. Run the step again, or use PDF URL.',
     )
   })
 
@@ -203,10 +201,10 @@ describe('create_template', () => {
           name: 'Lease',
           document_url: 'https://example.com/missing.pdf',
         },
-      })
+      }),
     )
     expect(error.message).toBe(
-      "The template's PDF couldn't be processed (state: download_failed): The URL returned a 404\nTemplate: tpl_1"
+      "The template's PDF couldn't be processed (state: download_failed): The URL returned a 404\nTemplate: tpl_1",
     )
   })
 
@@ -215,7 +213,7 @@ describe('create_template', () => {
       appTester(create('create_template').perform, {
         authData,
         inputData: { name: 'Lease' },
-      })
+      }),
     )
     expect(none.message).toBe('A PDF template needs a PDF URL or a PDF File.')
     const both = await errorFrom(
@@ -226,7 +224,7 @@ describe('create_template', () => {
           document_url: 'https://a/x.pdf',
           document_file: 'https://b/y',
         },
-      })
+      }),
     )
     expect(both.message).toBe('Use PDF URL or PDF File, not both.')
   })
@@ -261,19 +259,10 @@ describe('replace_template_pdf', () => {
   })
   it('counts the PDF File download against the wait for a new PDF too', async () => {
     const clock = fakeClock()
-    nock('https://zapier-files.example.com')
-      .get('/hydrated/slow')
-      .reply(() => {
-        clock.now += 20000
-        return [200, Buffer.from('%PDF-1.7 test')]
-      })
+    slowDownloadThenPendingPdf(clock)
     nock(SYNC)
       .put('/api/v2/templates/tpl_1/document')
       .query(true)
-      .reply(200, { id: 'tpl_1', document: { state: 'pending' } })
-    nock(API)
-      .get('/api/v2/templates/tpl_1')
-      .times(20)
       .reply(200, { id: 'tpl_1', document: { state: 'pending' } })
 
     const error = await errorFrom(
@@ -283,7 +272,7 @@ describe('replace_template_pdf', () => {
           template_id: 'tpl_1',
           document_file: 'https://zapier-files.example.com/hydrated/slow',
         },
-      })
+      }),
     )
     expect(error.message).toMatch(/^The template's PDF wasn't ready in time/)
     expect(clock.now).toBeLessThanOrEqual(25000)
@@ -295,7 +284,10 @@ describe('copy, move and publish', () => {
     const scope = nock(API)
     const bodies = []
     scope
-      .post('/api/v2/templates/tpl_1/copy', (b) => bodies.push(b))
+      .post(
+        '/api/v2/templates/tpl_1/copy',
+        saveBody((b) => bodies.push(b)),
+      )
       .times(3)
       .reply(201, { id: 'tpl_2' })
     for (const folder of ['', 'root', 'fld_1']) {
@@ -318,7 +310,10 @@ describe('copy, move and publish', () => {
   it('moves to a folder, or to the root with null', async () => {
     const bodies = []
     nock(API)
-      .post('/api/v2/templates/tpl_1/move', (b) => bodies.push(b))
+      .post(
+        '/api/v2/templates/tpl_1/move',
+        saveBody((b) => bodies.push(b)),
+      )
       .times(3)
       .reply(200, { id: 'tpl_1' })
     for (const folder of ['fld_1', '', 'root']) {
@@ -383,7 +378,7 @@ describe('template fields', () => {
       appTester(create('add_template_fields').perform, {
         authData,
         inputData: { template_id: 'tpl_1', fields: '{"name": "x"}' },
-      })
+      }),
     )
     expect(error.message).toBe('Fields must be a JSON list ([...]).')
   })
@@ -400,9 +395,7 @@ describe('template fields', () => {
       authData,
       inputData: { template_id: 'tpl_1' },
     })
-    expect(input.choices).toEqual([
-      { value: '7', sample: '7', label: 'first_name (page 1, ID 7)' },
-    ])
+    expect(input.choices).toEqual([{ value: '7', sample: '7', label: 'first_name (page 1, ID 7)' }])
 
     const scope = nock(API)
       .post('/api/v2/templates/tpl_1/fields/remove', { field_ids: [7, 8] })
@@ -419,7 +412,10 @@ describe('create_folder', () => {
   it('creates a folder in a parent folder, or at the top level', async () => {
     const bodies = []
     nock(API)
-      .post('/api/v2/folders', (b) => bodies.push(b))
+      .post(
+        '/api/v2/folders',
+        saveBody((b) => bodies.push(b)),
+      )
       .times(2)
       .reply(201, { id: 'fld_2', name: 'Leases' })
     await appTester(create('create_folder').perform, {
@@ -430,9 +426,6 @@ describe('create_folder', () => {
       authData,
       inputData: { name: 'Leases', parent_folder_id: 'root' },
     })
-    expect(bodies).toEqual([
-      { name: 'Leases', parent_folder_id: 'fld_1' },
-      { name: 'Leases' },
-    ])
+    expect(bodies).toEqual([{ name: 'Leases', parent_folder_id: 'fld_1' }, { name: 'Leases' }])
   })
 })

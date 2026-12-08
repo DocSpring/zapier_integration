@@ -1,71 +1,36 @@
 'use strict'
 
 const nock = require('nock')
-const {
-  App,
-  appTester,
-  authData,
-  API,
-  apiError,
-  errorFrom,
-} = require('../helpers')
+const { App, appTester, authData, API, apiError, errorFrom } = require('../helpers')
 
 const search = (key) => App.searches[key].operation
 
 describe('get-by-ID searches', () => {
   it.each([
     ['get_submission', 'submission_id', 'sub_1', '/api/v2/submissions/sub_1'],
-    [
-      'get_submission_batch',
-      'submission_batch_id',
-      'sbb_1',
-      '/api/v2/submissions/batches/sbb_1',
-    ],
-    [
-      'get_combined_pdf',
-      'combined_pdf_id',
-      'com_1',
-      '/api/v2/combined_pdfs/com_1',
-    ],
-    [
-      'get_signature_request',
-      'signature_request_id',
-      'srq_1',
-      '/api/v2/signature_requests/srq_1',
-    ],
+    ['get_submission_batch', 'submission_batch_id', 'sbb_1', '/api/v2/submissions/batches/sbb_1'],
+    ['get_combined_pdf', 'combined_pdf_id', 'com_1', '/api/v2/combined_pdfs/com_1'],
+    ['get_signature_request', 'signature_request_id', 'srq_1', '/api/v2/signature_requests/srq_1'],
     ['get_template', 'template_id', 'tpl_1', '/api/v2/templates/tpl_1'],
-    [
-      'list_template_fields',
-      'template_id',
-      'tpl_1',
-      '/api/v2/templates/tpl_1/fields',
-    ],
-    [
-      'get_template_page_images',
-      'template_id',
-      'tpl_1',
-      '/api/v2/templates/tpl_1/page_images',
-    ],
-  ])(
-    '%s returns the record from GET %s, and nothing for a 404',
-    async (key, idKey, id, path) => {
-      nock(API).get(path).reply(200, { id })
-      expect(
-        await appTester(search(key).perform, {
-          authData,
-          inputData: { [idKey]: id },
-        })
-      ).toEqual([{ id }])
+    ['list_template_fields', 'template_id', 'tpl_1', '/api/v2/templates/tpl_1/fields'],
+    ['get_template_page_images', 'template_id', 'tpl_1', '/api/v2/templates/tpl_1/page_images'],
+  ])('%s returns the record from GET %s, and nothing for a 404', async (key, idKey, id, path) => {
+    nock(API).get(path).reply(200, { id })
+    expect(
+      await appTester(search(key).perform, {
+        authData,
+        inputData: { [idKey]: id },
+      }),
+    ).toEqual([{ id }])
 
-      nock(API).get(path).reply(404, apiError('not_found', 'Not found'))
-      expect(
-        await appTester(search(key).perform, {
-          authData,
-          inputData: { [idKey]: id },
-        })
-      ).toEqual([])
-    }
-  )
+    nock(API).get(path).reply(404, apiError('not_found', 'Not found'))
+    expect(
+      await appTester(search(key).perform, {
+        authData,
+        inputData: { [idKey]: id },
+      }),
+    ).toEqual([])
+  })
 
   it('still reports errors other than a 404', async () => {
     nock(API)
@@ -75,7 +40,7 @@ describe('get-by-ID searches', () => {
       appTester(search('get_submission').perform, {
         authData,
         inputData: { submission_id: 'sub_1' },
-      })
+      }),
     )
     expect(error.message).toMatch(/^DocSpring API error 401 unauthorized/)
   })
@@ -107,9 +72,7 @@ describe('get-by-ID searches', () => {
   })
 
   it('URL-encodes IDs', async () => {
-    const scope = nock(API)
-      .get('/api/v2/submissions/sub_1%2F..%2Fx')
-      .reply(200, { id: 'x' })
+    const scope = nock(API).get('/api/v2/submissions/sub_1%2F..%2Fx').reply(200, { id: 'x' })
     await appTester(search('get_submission').perform, {
       authData,
       inputData: { submission_id: 'sub_1/../x' },
@@ -232,6 +195,6 @@ describe('list_folders', () => {
         inputData,
       })
       expect(result.map((f) => f.id)).toEqual(['fld_1'])
-    }
+    },
   )
 })

@@ -2,20 +2,8 @@
 
 const { apiPath } = require('../lib/api')
 const { COMBINED_PDF, createAndWait } = require('../lib/records')
-const {
-  compact,
-  isBlank,
-  parseJson,
-  text,
-  toBoolean,
-  toInteger,
-} = require('../lib/util')
-const {
-  metadataInput,
-  pdfPassphraseInput,
-  expiresInInput,
-  waitInput,
-} = require('../lib/templates')
+const { compact, isBlank, parseJson, text, toBoolean, toInteger } = require('../lib/util')
+const { metadataInput, pdfPassphraseInput, expiresInInput, waitInput } = require('../lib/templates')
 const { shouldWait } = require('../lib/submissionInputs')
 const combinedPdf = require('../lib/resources/combinedPdf')
 
@@ -35,28 +23,18 @@ function sourcePdf(z, row, number) {
   const type = text(row.type) || 'submission'
   if (type === 'url') {
     const url = text(row.url)
-    if (!url)
-      throw new z.errors.Error(
-        `Source PDF ${number} needs a URL.`,
-        'InvalidInput',
-        400
-      )
+    if (!url) throw new z.errors.Error(`Source PDF ${number} needs a URL.`, 'InvalidInput', 400)
     return { type, url }
   }
   if (!ID_TYPES.includes(type)) {
     throw new z.errors.Error(
       `Source PDF ${number} has an unknown type "${type}".`,
       'InvalidInput',
-      400
+      400,
     )
   }
   const id = text(row.id)
-  if (!id)
-    throw new z.errors.Error(
-      `Source PDF ${number} needs an ID.`,
-      'InvalidInput',
-      400
-    )
+  if (!id) throw new z.errors.Error(`Source PDF ${number} needs an ID.`, 'InvalidInput', 400)
   if (type !== 'template') return { type, id }
   return compact({
     type,
@@ -69,15 +47,11 @@ function sourcePdf(z, row, number) {
 const perform = async (z, bundle) => {
   const input = bundle.inputData || {}
   // Skip wholly blank line items; a row with a type but no ID or URL is an error.
-  const rows = (
-    Array.isArray(input.source_pdfs) ? input.source_pdfs : []
-  ).filter((row) => row && !Object.values(row).every(isBlank))
+  const rows = (Array.isArray(input.source_pdfs) ? input.source_pdfs : []).filter(
+    (row) => row && !Object.values(row).every(isBlank),
+  )
   if (rows.length === 0) {
-    throw new z.errors.Error(
-      'Add at least one source PDF.',
-      'InvalidInput',
-      400
-    )
+    throw new z.errors.Error('Add at least one source PDF.', 'InvalidInput', 400)
   }
   return createAndWait(z, bundle, {
     kind: COMBINED_PDF,
@@ -150,8 +124,7 @@ module.exports = {
       },
       {
         ...metadataInput,
-        helpText:
-          'Your own data about the combined PDF, such as an ID from your app.',
+        helpText: 'Your own data about the combined PDF, such as an ID from your app.',
       },
       pdfPassphraseInput,
       {

@@ -29,8 +29,7 @@ describe('addBaseUrlAndAuth', () => {
   })
 
   it('leaves full sync host URLs as they are, and authenticates them', () => {
-    const url =
-      'https://sync.api-eu.docspring.com/api/v2/templates/tpl_1/submissions'
+    const url = 'https://sync.api-eu.docspring.com/api/v2/templates/tpl_1/submissions'
     const req = addBaseUrlAndAuth({ url }, z, bundle)
     expect(req.url).toBe(url)
     expect(req.headers.Authorization).toBe(BASIC)
@@ -46,7 +45,7 @@ describe('addBaseUrlAndAuth', () => {
     const req = addBaseUrlAndAuth(
       { url: 'https://files.example.com/form.pdf', headers: {} },
       z,
-      bundle
+      bundle,
     )
     expect(req.headers.Authorization).toBeUndefined()
     expect(req.headers['User-Agent']).toBeUndefined()
@@ -54,7 +53,7 @@ describe('addBaseUrlAndAuth', () => {
     const us = addBaseUrlAndAuth(
       { url: 'https://api.docspring.com/api/v2/x', headers: {} },
       z,
-      bundle
+      bundle,
     )
     expect(us.headers.Authorization).toBeUndefined()
   })
@@ -70,7 +69,7 @@ describe('addBaseUrlAndAuth', () => {
         },
       },
       z,
-      bundle
+      bundle,
     )
     expect(req.headers).toEqual({
       Authorization: BASIC,
@@ -82,11 +81,7 @@ describe('addBaseUrlAndAuth', () => {
 })
 
 describe('checkForErrors', () => {
-  const res = (
-    status,
-    data,
-    url = 'https://api-eu.docspring.com/api/v2/x'
-  ) => ({
+  const res = (status, data, url = 'https://api-eu.docspring.com/api/v2/x') => ({
     status,
     data,
     content: data === undefined ? '' : JSON.stringify(data),
@@ -99,26 +94,22 @@ describe('checkForErrors', () => {
   })
 
   it('shows the code, message, each detail, the record and the request ID', () => {
-    const body = apiError(
-      'invalid_data',
-      "The data doesn't match the template's fields",
-      {
-        details: [
-          {
-            code: 'required',
-            message: 'is required',
-            pointer: '/data/last_name',
-          },
-          {
-            code: 'type',
-            message: 'must be a boolean',
-            parameter: 'include_data',
-          },
-          { code: 'other', message: 'something about the whole request' },
-        ],
-        submission_id: 'sub_1',
-      }
-    )
+    const body = apiError('invalid_data', "The data doesn't match the template's fields", {
+      details: [
+        {
+          code: 'required',
+          message: 'is required',
+          pointer: '/data/last_name',
+        },
+        {
+          code: 'type',
+          message: 'must be a boolean',
+          parameter: 'include_data',
+        },
+        { code: 'other', message: 'something about the whole request' },
+      ],
+      submission_id: 'sub_1',
+    })
     expect(() => checkForErrors(res(422, body), z, bundle)).toThrow(
       [
         "DocSpring API error 422 invalid_data: The data doesn't match the template's fields",
@@ -127,7 +118,7 @@ describe('checkForErrors', () => {
         'something about the whole request',
         'Submission: sub_1',
         'Request ID: req_1234567890abcdef01',
-      ].join('\n')
+      ].join('\n'),
     )
   })
 
@@ -142,7 +133,7 @@ describe('checkForErrors', () => {
     const body = apiError(
       'invalid_request',
       "Invalid request: /data/a is required; wait must be a boolean; the request body isn't valid JSON (and 2 more)",
-      { details }
+      { details },
     )
     expect(() => checkForErrors(res(422, body), z, bundle)).toThrow(
       [
@@ -150,7 +141,7 @@ describe('checkForErrors', () => {
         '/data/d: is required',
         '/data/e: is required',
         'Request ID: req_1234567890abcdef01',
-      ].join('\n')
+      ].join('\n'),
     )
   })
 
@@ -168,7 +159,7 @@ describe('checkForErrors', () => {
           },
         ],
         submission_batch_id: 'sbb_1',
-      }
+      },
     )
     expect(() => checkForErrors(res(422, body), z, bundle)).toThrow(
       [
@@ -176,23 +167,19 @@ describe('checkForErrors', () => {
         '/submissions/1/data/a: is required (Submission: sub_2)',
         'Submission batch: sbb_1',
         'Request ID: req_1234567890abcdef01',
-      ].join('\n')
+      ].join('\n'),
     )
   })
 
   it('never shows [object Object]', () => {
     let message
     try {
-      checkForErrors(
-        res(404, apiError('not_found', 'Submission not found')),
-        z,
-        bundle
-      )
+      checkForErrors(res(404, apiError('not_found', 'Submission not found')), z, bundle)
     } catch (e) {
       message = e.message
     }
     expect(message).toBe(
-      'DocSpring API error 404 not_found: Submission not found\nRequest ID: req_1234567890abcdef01'
+      'DocSpring API error 404 not_found: Submission not found\nRequest ID: req_1234567890abcdef01',
     )
     expect(message).not.toMatch(/object Object/)
   })
@@ -203,16 +190,16 @@ describe('checkForErrors', () => {
       'Timed out waiting for the submission to be processed.',
       {
         submission_id: 'sub_9',
-      }
+      },
     )
     expect(() => checkForErrors(res(504, body), z, bundle)).toThrow(
-      "The PDF wasn't ready in time. Get it later with Get Submission (sub_9), or use the submission.processed trigger."
+      "The PDF wasn't ready in time. Get it later with Get Submission (sub_9), or use the submission.processed trigger.",
     )
     const combined = apiError('polling_timeout', 'Timed out.', {
       combined_pdf_id: 'com_9',
     })
     expect(() => checkForErrors(res(504, combined), z, bundle)).toThrow(
-      /Get Combined PDF \(com_9\)/
+      /Get Combined PDF \(com_9\)/,
     )
   })
 
@@ -223,7 +210,7 @@ describe('checkForErrors', () => {
       request: { url: 'https://api-eu.docspring.com/api/v2/x' },
     }
     expect(() => checkForErrors(response, z, bundle)).toThrow(
-      'DocSpring API error 502: Bad Gateway'
+      'DocSpring API error 502: Bad Gateway',
     )
   })
 
@@ -235,16 +222,14 @@ describe('checkForErrors', () => {
 
 describe('errors from a real request', () => {
   it('throw for an ordinary request (the platform flag no longer hides them)', async () => {
-    nock(API)
-      .get('/api/v2/templates/tpl_x')
-      .reply(404, apiError('not_found', 'Template not found'))
+    nock(API).get('/api/v2/templates/tpl_x').reply(404, apiError('not_found', 'Template not found'))
     const error = await errorFrom(
       appTester(async (zz) => zz.request({ url: '/api/v2/templates/tpl_x' }), {
         authData,
-      })
+      }),
     )
     expect(error.message).toBe(
-      'DocSpring API error 404 not_found: Template not found\nRequest ID: req_1234567890abcdef01'
+      'DocSpring API error 404 not_found: Template not found\nRequest ID: req_1234567890abcdef01',
     )
   })
 })

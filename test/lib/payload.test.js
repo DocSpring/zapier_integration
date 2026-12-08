@@ -17,9 +17,7 @@ const delivery = {
 
 describe('eventFromDelivery', () => {
   it('keeps the event ID as the top-level (dedup) id', () => {
-    expect(eventFromDelivery(delivery).id).toBe(
-      '6f1c2e8a-3b4d-4c5e-9f60-7a8b9c0d1e2f'
-    )
+    expect(eventFromDelivery(delivery).id).toBe('6f1c2e8a-3b4d-4c5e-9f60-7a8b9c0d1e2f')
   })
 
   it('adds resource_type and resource_id without touching the event or the resource', () => {
@@ -36,7 +34,7 @@ describe('eventFromDelivery', () => {
         ...delivery,
         event_type: 'signature_request.completed',
         data: { id: 'srq_1' },
-      })
+      }),
     ).toMatchObject({
       resource_type: 'signature_request',
       resource_id: 'srq_1',
@@ -46,7 +44,7 @@ describe('eventFromDelivery', () => {
         ...delivery,
         event_type: 'combined_pdf.failed',
         data: { id: 'com_1' },
-      }).resource_type
+      }).resource_type,
     ).toBe('combined_pdf')
   })
 

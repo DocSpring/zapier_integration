@@ -29,14 +29,14 @@ describe('trigger filters match what each webhook event can be scoped by', () =>
     '%s offers template and folder filters (template events have no mode)',
     (key) => {
       expect(inputKeys(key)).toEqual(['template_ids', 'folder_ids'])
-    }
+    },
   )
 
   it.each(['folder_created', 'folder_updated', 'folder_deleted'])(
     '%s offers only the folder filter',
     (key) => {
       expect(inputKeys(key)).toEqual(['folder_ids'])
-    }
+    },
   )
 
   it.each([

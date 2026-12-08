@@ -67,7 +67,7 @@ const findTemplates = {
           query: text(input.query),
           parent_folder_id: text(input.parent_folder_id),
           limit: toInteger(z, input.limit, 'Limit') || 10,
-        })
+        }),
       )
       return items
     },
@@ -80,8 +80,7 @@ const getTemplate = getById({
   key: 'get_template',
   noun: 'Template',
   label: 'Get Template',
-  description:
-    'Gets a template by its ID, with its settings and published versions.',
+  description: 'Gets a template by its ID, with its settings and published versions.',
   idKey: 'template_id',
   idInput: TEMPLATE_ID_INPUT,
   path: (id) => apiPath('templates', id),

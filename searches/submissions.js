@@ -15,12 +15,12 @@ function getById({
   label,
   description,
   idKey,
-  idLabel,
-  idHelp,
-  idInput,
+  idLabel = undefined,
+  idHelp = undefined,
+  idInput = undefined,
   path,
   extraInputs = [],
-  params,
+  params = undefined,
   resource,
 }) {
   return {
@@ -44,7 +44,7 @@ function getById({
           z,
           bundle,
           path(seg(input[idKey])),
-          params ? compact(params(z, input)) : undefined
+          params ? compact(params(z, input)) : undefined,
         )
         return record ? [record] : []
       },
@@ -58,8 +58,7 @@ const getSubmission = getById({
   key: 'get_submission',
   noun: 'Submission',
   label: 'Get Submission',
-  description:
-    'Gets a submission by its ID, with its data and the links to its PDF.',
+  description: 'Gets a submission by its ID, with its data and the links to its PDF.',
   idKey: 'submission_id',
   idLabel: 'Submission ID',
   idHelp: 'The submission ID (`sub_…`).',
@@ -134,8 +133,7 @@ const findSubmissions = {
         type: 'string',
         required: false,
         dynamic: 'template_choices.id.label',
-        helpText:
-          "Only this template's submissions. Leave blank for every template.",
+        helpText: "Only this template's submissions. Leave blank for every template.",
       },
       {
         key: 'test',
@@ -181,16 +179,14 @@ const findSubmissions = {
       const mode = text(input.test)
       const { items } = await listPage(
         z,
-        templateId
-          ? apiPath('templates', seg(templateId), 'submissions')
-          : apiPath('submissions'),
+        templateId ? apiPath('templates', seg(templateId), 'submissions') : apiPath('submissions'),
         compact({
           test: mode === 'test' ? true : mode === 'live' ? false : undefined,
           created_after: text(input.created_after),
           created_before: text(input.created_before),
           include_data: toBoolean(z, input.include_data, 'Include Data?'),
           limit: toInteger(z, input.limit, 'Limit') || 10,
-        })
+        }),
       )
       return items
     },

@@ -18,43 +18,37 @@ describe('resolveBaseUrl', () => {
   })
 
   it('uses the normalized custom host for self-hosted', () => {
-    expect(
-      resolveBaseUrl(bundleFor('self_hosted', 'docspring.example.com'))
-    ).toBe('https://docspring.example.com')
-    expect(
-      resolveBaseUrl(bundleFor('self_hosted', 'http://localhost:3000/'))
-    ).toBe('http://localhost:3000')
-  })
-
-  it('throws a clear error when self-hosted host is missing', () => {
-    expect(() => resolveBaseUrl(bundleFor('self_hosted', ''))).toThrow(
-      /custom host is required/i
+    expect(resolveBaseUrl(bundleFor('self_hosted', 'docspring.example.com'))).toBe(
+      'https://docspring.example.com',
+    )
+    expect(resolveBaseUrl(bundleFor('self_hosted', 'http://localhost:3000/'))).toBe(
+      'http://localhost:3000',
     )
   })
 
+  it('throws a clear error when self-hosted host is missing', () => {
+    expect(() => resolveBaseUrl(bundleFor('self_hosted', ''))).toThrow(/custom host is required/i)
+  })
+
   it('rejects a self-hosted host that is not a plain host[:port]', () => {
-    expect(() =>
-      resolveBaseUrl(bundleFor('self_hosted', 'docspring.example.com/api'))
-    ).toThrow(/invalid self-hosted host/i)
-    expect(() =>
-      resolveSyncBaseUrl(bundleFor('self_hosted', 'https://evil.com/?next='))
-    ).toThrow(/invalid self-hosted host/i)
+    expect(() => resolveBaseUrl(bundleFor('self_hosted', 'docspring.example.com/api'))).toThrow(
+      /invalid self-hosted host/i,
+    )
+    expect(() => resolveSyncBaseUrl(bundleFor('self_hosted', 'https://evil.com/?next='))).toThrow(
+      /invalid self-hosted host/i,
+    )
   })
 })
 
 describe('resolveSyncBaseUrl', () => {
   it('maps each region to its sync host', () => {
-    expect(resolveSyncBaseUrl(bundleFor('us'))).toBe(
-      'https://sync.api.docspring.com'
-    )
-    expect(resolveSyncBaseUrl(bundleFor('eu'))).toBe(
-      'https://sync.api-eu.docspring.com'
-    )
+    expect(resolveSyncBaseUrl(bundleFor('us'))).toBe('https://sync.api.docspring.com')
+    expect(resolveSyncBaseUrl(bundleFor('eu'))).toBe('https://sync.api-eu.docspring.com')
   })
 
   it('falls back to the single custom origin for self-hosted', () => {
-    expect(
-      resolveSyncBaseUrl(bundleFor('self_hosted', 'docspring.example.com'))
-    ).toBe('https://docspring.example.com')
+    expect(resolveSyncBaseUrl(bundleFor('self_hosted', 'docspring.example.com'))).toBe(
+      'https://docspring.example.com',
+    )
   })
 })
